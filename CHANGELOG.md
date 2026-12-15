@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.52
+
+- The background server's icon no longer offers "Hide this icon": hidden, it
+  could only come back by starting AirMan again
+
 ## 0.1.51
 
 - Release again with the program for Intel Macs (a test assumed Spotify's

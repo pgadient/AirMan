@@ -174,15 +174,11 @@ def _control_icon(server: "Server", pystray, Image) -> int:
         subprocess.Popen(_restart_command(), close_fds=True, env=relaunch_env())  # noqa: S603
         icon.stop()
 
-    def hide(icon, item=None) -> None:
-        icon.stop()
-
     menu = pystray.Menu(
         pystray.MenuItem("Open AirMan", open_airman, default=True),
         pystray.MenuItem("Restart AirMan", restart_server),
         pystray.MenuItem("Use the tray program instead…", to_tray),
         pystray.Menu.SEPARATOR,
-        pystray.MenuItem("Hide this icon", hide),
         pystray.MenuItem("Quit AirMan", quit_server),
     )
     icon = pystray.Icon("AirMan", Image.open(ICON), f"{TOOLTIP} (background server)", menu)
