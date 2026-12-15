@@ -7,6 +7,7 @@
   newer accounts anyway. Its sign-in in the data folder can be deleted
 - AirMan asks Spotify only for what the search needs (no more playback control)
 - README: legal note on Spotify, YouTube and other trademarks
+- Updated: yt-dlp 2026.12.6 (YouTube keeps working), Pillow 13, certifi, setuptools
 
 ## 0.1.47
 
