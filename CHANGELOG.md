@@ -8,6 +8,8 @@
 - AirMan asks Spotify only for what the search needs (no more playback control)
 - README: legal note on Spotify, YouTube and other trademarks
 - Updated: yt-dlp 2026.12.6 (YouTube keeps working), Pillow 13, certifi, setuptools
+- **Security**: Brotli 1.2.1 fixes an out-of-bounds write in its decoder
+  (GHSA-9v8h-qqgm-4m35), used when web servers send compressed answers
 
 ## 0.1.47
 
