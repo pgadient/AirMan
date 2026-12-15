@@ -28,6 +28,10 @@ leaving a phone lying next to the speaker. AirMan runs on a computer at home;
 any old phone or tablet opens its page, and starting the music again takes one
 tap. No cloud, no account, no telemetry.
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="AirMan on a phone: what plays where, the chosen speaker group with play controls and a volume slider per speaker (sample data)" width="360">
+</p>
+
 > [!NOTE]
 > This project was **generated with AI** (Claude by Anthropic). See
 > [Made with AI](#made-with-ai).
