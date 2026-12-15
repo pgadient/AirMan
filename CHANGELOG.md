@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.50
+
+- Background server (Windows): **Restart AirMan** and **Quit AirMan** in its icon
+  work now. The server runs under its own Windows logon, so the icon may not end
+  it; it leaves the server a note in the data folder instead, and the server
+  restarts or quits itself
+- Restarting AirMan (tray menu, settings, updates) starts a clean copy of the
+  program; before, the new copy could miss its files and hang
+- **Security**: only your own user (plus SYSTEM and administrators) may use the
+  data folder. Next to AirMan.exe it inherited "every signed-in user may change"
+  from the drive, which let other users of the computer read the certificate
+  key or change the password file. The control note is read only if it is short
+
 ## 0.1.49
 
 - **Automatic updates are off by default** (new installations): AirMan still looks

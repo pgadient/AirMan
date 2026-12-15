@@ -39,6 +39,13 @@ RADIO_API_SERVERS = [
 
 
 
+def relaunch_env() -> dict[str, str]:
+    """Environment for starting this program again. AirMan.exe unpacks itself into
+    a temporary folder; without this a new copy would use the old one's folder,
+    which is gone as soon as the old copy quits."""
+    return {**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"}
+
+
 def windows_tool(name: str) -> str:
     """Full path of a program in Windows' own System32 folder. A bare name would
     also be looked up in the program's and the current folder first, where a
@@ -85,6 +92,32 @@ def restrict_to_user(path: Path) -> None:
                        creationflags=subprocess.CREATE_NO_WINDOW)
     except (OSError, subprocess.SubprocessError):
         _LOGGER.debug("Could not restrict access to %s", path)
+
+
+def restrict_folder_to_user(path: Path) -> None:
+    """Only this user (plus SYSTEM and administrators) may use the data folder: it
+    holds the password hash, sessions and the key of AirMan's own certificate
+    authority. Next to AirMan.exe it would otherwise inherit "every signed-in user
+    may change" from the drive. An unknown user name changes nothing."""
+    if os.name != "nt":
+        try:
+            os.chmod(path, 0o700)
+        except OSError:
+            _LOGGER.debug("Could not restrict access to %s", path)
+        return
+    user = os.environ.get("USERNAME")
+    if not user:
+        return
+    try:
+        result = subprocess.run(
+            [windows_tool("icacls.exe"), str(path), "/inheritance:r", "/grant:r",
+             f"{user}:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F"],
+            check=False, capture_output=True, timeout=60,
+            creationflags=subprocess.CREATE_NO_WINDOW)
+        if result.returncode != 0:
+            _LOGGER.info("Could not restrict access to %s", path)
+    except (OSError, subprocess.SubprocessError):
+        _LOGGER.info("Could not restrict access to %s", path)
 
 
 def write_json_atomic(path: Path, data: Any, private: bool = False) -> None:

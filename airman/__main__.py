@@ -18,7 +18,7 @@ from aiohttp import web
 
 from . import __version__
 from .auth import AuthStore
-from .config import Config, default_data_dir
+from .config import Config, default_data_dir, relaunch_env, restrict_folder_to_user
 from .logbuffer import setup_logging, system_summary
 
 _LOGGER = logging.getLogger("airman")
@@ -237,14 +237,45 @@ async def serve(server: Server, stop: asyncio.Event) -> None:
         await runner.cleanup()
 
 
-async def _serve_until_stopped(server: Server, wait_for_port: float = 0) -> None:
-    """Serve until Ctrl+C. wait_for_port: keep trying this long while the port is still
-    taken, e.g. by the tray program handing over to the background server."""
+CONTROL_FILE = "server-control"  # in the data folder: "restart" or "quit"
+CONTROL_CHECK = 2.0  # seconds
+
+
+async def _watch_control(path: Path, stop: asyncio.Event, command: list[str]) -> None:
+    """The background server runs as its own Windows logon, so the icon of the
+    logged-in user may not end its process. It leaves a note here instead."""
+    while not stop.is_set():
+        await asyncio.sleep(CONTROL_CHECK)
+        try:
+            with path.open("rb") as note:
+                text = note.read(32).decode("utf-8", "replace").strip()
+        except OSError:
+            continue
+        path.unlink(missing_ok=True)
+        if text in ("restart", "quit"):
+            _LOGGER.info("Background server: %s requested", text)
+            command.append(text)
+            stop.set()
+
+
+async def _serve_until_stopped(server: Server, wait_for_port: float = 0,
+                               control: Path | None = None) -> str | None:
+    """Serve until Ctrl+C, or until the control file asks to restart or quit (then
+    returns "restart" or "quit"). wait_for_port: keep trying this long while the
+    port is still taken, e.g. by the tray program handing over to the background
+    server."""
     deadline = asyncio.get_running_loop().time() + wait_for_port
+    stop, command = asyncio.Event(), []
+    watcher = None
+    if control is not None:
+        control.unlink(missing_ok=True)  # an old note must not stop the new server
+        watcher = asyncio.create_task(_watch_control(control, stop, command))
     while True:
         try:
-            await serve(server, asyncio.Event())  # runs until Ctrl+C
-            return
+            await serve(server, stop)  # runs until Ctrl+C or the control file
+            if watcher:
+                watcher.cancel()
+            return command[0] if command else None
         except OSError as ex:
             if asyncio.get_running_loop().time() > deadline:
                 raise
@@ -280,6 +311,7 @@ def main(argv: list[str] | None = None) -> int:
 
     data_dir = (args.data or default_data_dir()).resolve()
     data_dir.mkdir(parents=True, exist_ok=True)
+    restrict_folder_to_user(data_dir)
     setup_logging(args.verbose, data_dir / "logs")
     _LOGGER.info("Starting %s%s", system_summary(__version__), " (tray)" if args.tray else " (headless)" if args.headless else "")
     auth = AuthStore(data_dir)
@@ -306,10 +338,18 @@ def main(argv: list[str] | None = None) -> int:
         from . import tray
 
         return tray.run(server)
+    control = server.data_dir / CONTROL_FILE if args.headless else None
     try:
-        asyncio.run(_serve_until_stopped(server, 90 if args.headless else 0))
+        command = asyncio.run(_serve_until_stopped(server, 90 if args.headless else 0, control))
     except KeyboardInterrupt:
-        pass
+        return 0
+    if command == "restart":
+        # A fresh copy of this program; it takes the port as soon as this one is gone.
+        import subprocess
+
+        args_now = sys.argv[1:] if getattr(sys, "frozen", False) else ["-m", "airman", *sys.argv[1:]]
+        subprocess.Popen([sys.executable, *args_now], close_fds=True,  # noqa: S603
+                         env=relaunch_env())
     return 0
 
 

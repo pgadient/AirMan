@@ -11,12 +11,14 @@ import os
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 
 from . import __version__, gui
+from .config import relaunch_env
 
 if TYPE_CHECKING:
     from .__main__ import Server
@@ -90,6 +92,14 @@ def _restart_command() -> list[str]:
     return [sys.executable, "-m", "airman", "--tray", *args]
 
 
+def _port_in_use(port: int) -> bool:
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(1)
+        return sock.connect_ex(("127.0.0.1", port)) == 0
+
+
 def _anything_playing(server: "Server") -> bool:
     from .web import APP_KEY_SPEAKERS
 
@@ -106,17 +116,40 @@ def _control_icon(server: "Server", pystray, Image) -> int:
     def open_airman(icon=None, item=None) -> None:
         webbrowser.open(server.local_url)
 
+    from .__main__ import CONTROL_CHECK, CONTROL_FILE
+
+    control = server.data_dir / CONTROL_FILE
+
+    def tell_server(command: str) -> bool:
+        """Leave the background server a note; True once it has picked it up."""
+        control.write_text(command, encoding="utf-8")
+        for _ in range(int(10 / CONTROL_CHECK) + 2):
+            time.sleep(CONTROL_CHECK)
+            if not control.exists():
+                return True
+        control.unlink(missing_ok=True)  # nobody read it: an older or a stuck server
+        return False
+
     def restart_server(icon=None, item=None) -> None:
         if not gui.ask_yes_no("AirMan", "Restart the AirMan background server?\n\n"
                                         "Music that is playing stops for a moment."):
             return
         _LOGGER.info("Background server restart from the tray")
-        try:
-            autostart.stop_server()
-            autostart.start_server()
-        except (OSError, subprocess.SubprocessError) as ex:
-            gui.show_error("AirMan", f"Could not restart the background server:\n{ex}")
-            return
+        if not tell_server("restart"):
+            # An older or stuck server: Windows can end the task, but not always its
+            # program, which runs under the task's own logon.
+            autostart.end_task()
+            time.sleep(3)
+            if _port_in_use(server.port):
+                gui.show_error("AirMan", "The background server does not respond. Restart "
+                                         "the computer, or end AirMan.exe in the Task "
+                                         "Manager as administrator.")
+                return
+            try:
+                autostart.start_server()
+            except (OSError, subprocess.SubprocessError) as ex:
+                gui.show_error("AirMan", f"Could not restart the background server:\n{ex}")
+                return
         icon.notify("The background server starts again.", "AirMan")
 
     def quit_server(icon, item=None) -> None:
@@ -125,7 +158,8 @@ def _control_icon(server: "Server", pystray, Image) -> int:
                                         "when you open AirMan again."):
             return
         _LOGGER.info("Background server stopped from the tray")
-        autostart.stop_server()
+        if not tell_server("quit"):
+            autostart.end_task()
         icon.stop()
 
     def to_tray(icon, item=None) -> None:
@@ -137,7 +171,7 @@ def _control_icon(server: "Server", pystray, Image) -> int:
         except OSError as err:
             gui.show_error("AirMan", f"Could not change autostart:\n{err}")
             return
-        subprocess.Popen(_restart_command(), close_fds=True)  # noqa: S603
+        subprocess.Popen(_restart_command(), close_fds=True, env=relaunch_env())  # noqa: S603
         icon.stop()
 
     def hide(icon, item=None) -> None:
@@ -176,11 +210,13 @@ def run(server: "Server") -> int:
 
     if sys.platform == "win32" and autostart.mode() == autostart.SERVER:
         # The background server owns AirMan; this program only controls it. Start
-        # it if it is not running yet (a running one ignores the request).
-        try:
-            autostart.start_server()
-        except (OSError, subprocess.SubprocessError) as ex:
-            _LOGGER.warning("Could not start the background server: %s", ex)
+        # it if it is not running yet (after restarting itself it runs outside the
+        # task, so ask the port, not the task).
+        if not _port_in_use(server.port):
+            try:
+                autostart.start_server()
+            except (OSError, subprocess.SubprocessError) as ex:
+                _LOGGER.warning("Could not start the background server: %s", ex)
         return _control_icon(server, pystray, Image)
 
     background = BackgroundServer(server)
@@ -412,5 +448,5 @@ def run(server: "Server") -> int:
     background.stop()
     if state["restart"]:
         _LOGGER.info("Restarting: %s", " ".join(_restart_command()))
-        subprocess.Popen(_restart_command(), close_fds=True)  # noqa: S603
+        subprocess.Popen(_restart_command(), close_fds=True, env=relaunch_env())  # noqa: S603
     return 0

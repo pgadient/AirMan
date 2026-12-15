@@ -141,17 +141,12 @@ def _set_run_key(on: bool) -> None:
                 pass
 
 
-def stop_server() -> None:
-    """Stop the background server (Windows task) until it is started again or the
-    computer restarts. Needs no admin rights: the task runs as this user."""
+def end_task() -> None:
+    """Ask Windows to end the background server task. Only a fallback for a server
+    that does not read its control file (older version): Windows ends AirMan.exe's
+    starter, but its program process runs under the task's own logon and lives on."""
     subprocess.run([_tool("schtasks.exe"), "/End", "/TN", TASK], capture_output=True,
                    timeout=30, creationflags=subprocess.CREATE_NO_WINDOW)
-    if not _frozen():
-        return
-    # Ending the task stops AirMan.exe's starter; its program process may live on.
-    subprocess.run([_tool("taskkill.exe"), "/F",
-                    "/FI", f"IMAGENAME eq {Path(sys.executable).name}", "/FI", "SESSION eq 0"],
-                   capture_output=True, timeout=30, creationflags=subprocess.CREATE_NO_WINDOW)
 
 
 def start_server() -> None:

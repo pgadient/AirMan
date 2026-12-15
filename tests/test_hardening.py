@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -78,6 +79,24 @@ class LibraryTests(unittest.TestCase):
                 names.append(lib._add_to_library(YouTubeSource._key(track), track, file))
             self.assertNotEqual(names[0], names[1])
             self.assertEqual((names[0].read_bytes(), names[1].read_bytes()), (b"one", b"two"))
+
+
+class DataFolderTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == "nt", "Windows rights")
+    def test_only_this_user_may_use_the_data_folder(self) -> None:
+        import subprocess
+
+        from airman.config import restrict_folder_to_user, windows_tool
+
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "auth.json").write_text("{}", encoding="utf-8")
+            restrict_folder_to_user(Path(tmp))
+            for path in (tmp, str(Path(tmp) / "auth.json")):
+                rights = subprocess.run([windows_tool("icacls.exe"), path],
+                                        capture_output=True, text=True).stdout
+                self.assertIn(os.environ["USERNAME"], rights)
+                self.assertNotIn("Authenticated Users", rights)
+                self.assertNotIn("BUILTIN\\Users", rights)
 
 
 class CertificateTests(unittest.TestCase):

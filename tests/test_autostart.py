@@ -71,16 +71,75 @@ class AutostartTests(unittest.TestCase):
             self.assertTrue(autostart._windows(autostart.OFF, autostart.SERVER))
         run_key.assert_called_once_with(True)  # the control icon after logging in
 
-        with mock.patch.object(autostart.subprocess, "run", side_effect=run), \
-                mock.patch.object(autostart, "_frozen", return_value=True):
-            autostart.stop_server()
+        with mock.patch.object(autostart.subprocess, "run", side_effect=run):
+            autostart.end_task()
             autostart.start_server()
         system32 = str(Path(autostart._tool("x")).parent).lower()
         self.assertEqual(calls[0][1:3], ["/End", "/TN"])
-        self.assertIn("SESSION eq 0", calls[1])  # never this session's own program
-        self.assertEqual(calls[2][1:3], ["/Run", "/TN"])
+        self.assertEqual(calls[1][1:3], ["/Run", "/TN"])
         for call in calls:  # full path: no planted copy in the current folder runs
             self.assertEqual(str(Path(call[0]).parent).lower(), system32)
+
+
+class ControlFileTests(unittest.IsolatedAsyncioTestCase):
+    """The icon of the logged-in user may not end the background server's process
+    (another Windows logon); it leaves a note the server reads."""
+
+    async def test_server_quits_or_restarts_on_request(self) -> None:
+        import asyncio
+
+        from airman import __main__ as entry
+
+        for command in ("quit", "restart"):
+            with tempfile.TemporaryDirectory() as tmp:
+                control = Path(tmp) / entry.CONTROL_FILE
+                control.write_text("quit", encoding="utf-8")  # stale: must be ignored
+
+                async def fake_serve(server, stop):
+                    await stop.wait()
+
+                with mock.patch.object(entry, "serve", fake_serve), \
+                        mock.patch.object(entry, "CONTROL_CHECK", 0.01):
+                    task = asyncio.create_task(entry._serve_until_stopped(None, 0, control))
+                    await asyncio.sleep(0.05)
+                    self.assertFalse(task.done())  # the old note was thrown away
+                    control.write_text(command, encoding="utf-8")
+                    self.assertEqual(await asyncio.wait_for(task, 2), command)
+                self.assertFalse(control.exists())
+
+    async def test_unknown_text_is_ignored(self) -> None:
+        import asyncio
+
+        from airman import __main__ as entry
+
+        with tempfile.TemporaryDirectory() as tmp:
+            control = Path(tmp) / entry.CONTROL_FILE
+
+            async def fake_serve(server, stop):
+                await stop.wait()
+
+            with mock.patch.object(entry, "serve", fake_serve), \
+                    mock.patch.object(entry, "CONTROL_CHECK", 0.01):
+                task = asyncio.create_task(entry._serve_until_stopped(None, 0, control))
+                await asyncio.sleep(0.03)
+                control.write_text("format c:", encoding="utf-8")
+                await asyncio.sleep(0.05)
+                self.assertFalse(task.done())
+                control.write_text("quit", encoding="utf-8")
+                self.assertEqual(await asyncio.wait_for(task, 2), "quit")
+
+class PortTests(unittest.TestCase):
+    def test_port_in_use(self) -> None:
+        import socket
+
+        from airman import tray
+
+        with socket.socket() as server:
+            server.bind(("127.0.0.1", 0))
+            server.listen()
+            port = server.getsockname()[1]
+            self.assertTrue(tray._port_in_use(port))
+        self.assertFalse(tray._port_in_use(port))
 
 
 if __name__ == "__main__":
