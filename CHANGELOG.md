@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.51
+
+- Release again with the program for Intel Macs (a test assumed Spotify's
+  Soloist exists for every system; the program itself is unchanged)
+
 ## 0.1.50
 
 - Background server (Windows): **Restart AirMan** and **Quit AirMan** in its icon

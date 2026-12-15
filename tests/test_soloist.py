@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import platform
 import sys
 import tarfile
 import tempfile
@@ -24,6 +25,12 @@ class SoloistTests(unittest.IsolatedAsyncioTestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self._tmp.name)
         self.soloist = Soloist(self.dir, True, "ffmpeg", "airman-capture")
+        # Spotify builds Soloist only for some systems (not for Intel Macs, say);
+        # these tests are about AirMan's handling, so pretend this one is one of them.
+        builds = mock.patch.dict(soloist_module.BUILDS, {
+            (sys.platform, platform.machine().lower()): "soloist_release_x86_64.tar.gz"})
+        builds.start()
+        self.addCleanup(builds.stop)
 
     async def asyncTearDown(self) -> None:
         self._tmp.cleanup()
