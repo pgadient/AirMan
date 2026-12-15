@@ -39,7 +39,7 @@ from typing import Any
 
 import aiohttp
 
-from ..config import read_json, restrict_to_user, write_json_atomic
+from ..config import read_json, restrict_to_user, windows_tool, write_json_atomic
 from .base import PreparedAudio, SourceError, ffmpeg_from_pcm
 
 _LOGGER = logging.getLogger(__name__)
@@ -549,16 +549,17 @@ def _verify(exe: Path) -> None:
     if sys.platform == "win32":
         script = ("$s = Get-AuthenticodeSignature -LiteralPath $env:AIRMAN_VERIFY; "
                   "\"$($s.Status)|$($s.SignerCertificate.Subject)\"")
-        out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+        powershell = windows_tool(r"WindowsPowerShell\v1.0\powershell.exe")
+        out = subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", script],
                              capture_output=True, text=True, timeout=60, creationflags=flags,
                              env={**os.environ, "AIRMAN_VERIFY": str(exe)}).stdout.strip()
         status, _, subject = out.partition("|")
         if status != "Valid" or "O=Spotify AB" not in subject:
             raise SourceError(f"Soloist is not signed by Spotify ({out[:200]})")
     elif sys.platform == "darwin":
-        check = subprocess.run(["codesign", "--verify", "--strict", str(exe)],
+        check = subprocess.run(["/usr/bin/codesign", "--verify", "--strict", str(exe)],
                                capture_output=True, text=True, timeout=60)
-        about = subprocess.run(["codesign", "-dv", "--verbose=2", str(exe)],
+        about = subprocess.run(["/usr/bin/codesign", "-dv", "--verbose=2", str(exe)],
                                capture_output=True, text=True, timeout=60).stderr
         if check.returncode != 0 or "Authority=Developer ID Application: Spotify" not in about:
             raise SourceError("Soloist is not signed by Spotify")

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.49
+
+- **Automatic updates are off by default** (new installations): AirMan still looks
+  for a new version once a day, but only tells you in the tray; you install it
+  with *Check for updates*. A hint on the setting explains how often it checks
+  and what "on" does. Settings saved before keep their choice
+- Switching to the background server: the closing message no longer hangs
+  (it closes by itself after 15 s)
+- Tray menu: **Restart AirMan**. As a background server (Windows), AirMan now
+  keeps an icon after logging in: open, restart or quit the server, or switch
+  back to the tray program
+- Computers with a very long name (some Macs) could not create the HTTPS
+  certificate on the first start; fixed
+- **Security** (Windows): AirMan calls Windows' own tools (schtasks, taskkill,
+  icacls, PowerShell, and cmd at the admin prompt) by their full path, so a
+  program of the same name in another folder can never run in their place
+
 ## 0.1.48
 
 - **librespot removed**: Spotify plays through Spotify's own player Soloist only.

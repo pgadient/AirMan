@@ -44,6 +44,12 @@ PERMITTED_NETWORKS = [
 ]
 
 
+def _common_name(text: str) -> str:
+    """Certificate names may have at most 64 characters; computer names (e.g. on a
+    Mac) can be longer. The full names stay in the certificate's address list."""
+    return text if len(text) <= 64 else text[:61] + "..."
+
+
 def local_names() -> list[str]:
     # Not the bare host name: a single label like "dev" could also be a top-level domain.
     host = socket.gethostname().lower()
@@ -56,7 +62,7 @@ def local_addresses() -> list[str]:
     try:
         for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
             addresses.add(info[4][0])
-    except OSError:
+    except (OSError, UnicodeError):  # unknown name, or a name too long to look up
         pass
     return sorted(addresses)
 
@@ -91,7 +97,8 @@ def _load_or_create_ca(tls_dir: Path) -> tuple[ec.EllipticCurvePrivateKey, x509.
 
     key = ec.generate_private_key(ec.SECP256R1())
     name = x509.Name([
-        x509.NameAttribute(NameOID.COMMON_NAME, f"AirMan local CA ({socket.gethostname()})"),
+        x509.NameAttribute(NameOID.COMMON_NAME,
+                           _common_name(f"AirMan local CA ({socket.gethostname()})")),
         x509.NameAttribute(NameOID.ORGANIZATION_NAME, "AirMan"),
     ])
     hosts = [x509.DNSName(n) for n in local_names()]
@@ -152,7 +159,8 @@ def ensure_certificates(tls_dir: Path) -> tuple[Path, Path, Path]:
     san = [x509.DNSName(n) for n in names] + [x509.IPAddress(ipaddress.ip_address(i)) for i in ips]
     cert = (
         x509.CertificateBuilder()
-        .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, names[0])]))
+        .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME,
+                                                     _common_name(names[0]))]))
         .issuer_name(ca_cert.subject)
         .public_key(key.public_key())
         .serial_number(x509.random_serial_number())

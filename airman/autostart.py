@@ -31,6 +31,12 @@ LINUX_UNIT = Path.home() / ".config" / "systemd" / "user" / "airman.service"
 MAC_AGENT = Path.home() / "Library" / "LaunchAgents" / "org.airman.plist"
 
 
+def _tool(name: str) -> str:
+    from .config import windows_tool
+
+    return windows_tool(name)
+
+
 def _frozen() -> bool:
     return bool(getattr(sys, "frozen", False))
 
@@ -135,8 +141,28 @@ def _set_run_key(on: bool) -> None:
                 pass
 
 
+def stop_server() -> None:
+    """Stop the background server (Windows task) until it is started again or the
+    computer restarts. Needs no admin rights: the task runs as this user."""
+    subprocess.run([_tool("schtasks.exe"), "/End", "/TN", TASK], capture_output=True,
+                   timeout=30, creationflags=subprocess.CREATE_NO_WINDOW)
+    if not _frozen():
+        return
+    # Ending the task stops AirMan.exe's starter; its program process may live on.
+    subprocess.run([_tool("taskkill.exe"), "/F",
+                    "/FI", f"IMAGENAME eq {Path(sys.executable).name}", "/FI", "SESSION eq 0"],
+                   capture_output=True, timeout=30, creationflags=subprocess.CREATE_NO_WINDOW)
+
+
+def start_server() -> None:
+    result = subprocess.run([_tool("schtasks.exe"), "/Run", "/TN", TASK], capture_output=True,
+                            timeout=30, creationflags=subprocess.CREATE_NO_WINDOW)
+    if result.returncode != 0:
+        raise OSError("The background server could not be started")
+
+
 def _task_exists() -> bool:
-    result = subprocess.run(["schtasks", "/Query", "/TN", TASK], capture_output=True,
+    result = subprocess.run([_tool("schtasks.exe"), "/Query", "/TN", TASK], capture_output=True,
                             timeout=20, creationflags=subprocess.CREATE_NO_WINDOW)
     return result.returncode == 0
 
@@ -192,7 +218,9 @@ def _elevated(command: str) -> int:
                     ("hProcess", wintypes.HANDLE)]
 
     info = ShellExecuteInfo(cbSize=ctypes.sizeof(ShellExecuteInfo), fMask=0x40,  # NOCLOSEPROCESS
-                            lpVerb="runas", lpFile="cmd.exe", lpParameters=f"/c {command}",
+                            lpVerb="runas", lpFile=_tool("cmd.exe"),
+                            # cmd drops the outer quotes and keeps the inner ones
+                            lpParameters=f'/c "{command}"',
                             nShow=0)
     if not ctypes.windll.shell32.ShellExecuteExW(ctypes.byref(info)):
         raise OSError("The admin confirmation was declined")
@@ -205,17 +233,21 @@ def _elevated(command: str) -> int:
 
 def _windows(old: str, new: str) -> bool:
     if old == SERVER:
-        if _elevated(f"schtasks /End /TN {TASK} & schtasks /Delete /TN {TASK} /F") != 0 \
+        if _elevated(f'"{_tool("schtasks.exe")}" /End /TN {TASK} & '
+                     f'"{_tool("schtasks.exe")}" /Delete /TN {TASK} /F') != 0 \
                 or _task_exists():
             raise OSError("The background server could not be removed")
     if new == SERVER:
-        _set_run_key(False)  # never two AirMans after logging in
+        # After logging in, AirMan.exe only shows an icon that controls the
+        # background server (it finds the port taken), never a second server.
+        _set_run_key(True)
         fd, xml = tempfile.mkstemp(suffix=".xml")
         os.close(fd)
         try:
             Path(xml).write_text(_task_xml(), encoding="utf-16")
-            code = _elevated(f'schtasks /Create /TN {TASK} /XML "{xml}" /F '
-                             f"&& schtasks /Run /TN {TASK}")
+            schtasks = _tool("schtasks.exe")
+            code = _elevated(f'"{schtasks}" /Create /TN {TASK} /XML "{xml}" /F '
+                             f'&& "{schtasks}" /Run /TN {TASK}')
         finally:
             Path(xml).unlink(missing_ok=True)
         if code != 0 or not _task_exists():

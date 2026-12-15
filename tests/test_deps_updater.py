@@ -181,5 +181,16 @@ class UpdaterTests(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["AirMan.exe"])
 
 
+class AutoUpdateDefaultTests(unittest.TestCase):
+    def test_off_unless_chosen(self) -> None:
+        from airman.config import Config
+
+        self.assertFalse(Config().auto_update)  # new installations only get told
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            path.write_text(json.dumps({"auto_update": True}), encoding="utf-8")
+            self.assertTrue(Config.load(path).auto_update)  # an earlier choice stays
+
+
 if __name__ == "__main__":
     unittest.main()

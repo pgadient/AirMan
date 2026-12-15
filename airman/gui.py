@@ -37,17 +37,27 @@ def _root():
     return root
 
 
-def show_info(title: str, message: str, secret: bool = False) -> bool:
+def show_info(title: str, message: str, secret: bool = False,
+              close_after: float | None = None) -> bool:
     """Show a message; returns False if no window could be shown.
 
     secret=True: the message contains a password and is never logged.
+    close_after: seconds after which the message closes by itself, for a message
+    that must not keep the program waiting (e.g. right after an admin prompt,
+    when Windows may not let the window take any input).
     """
     try:
         from tkinter import messagebox
 
         root = _root()
+        if close_after:
+            root.after(int(close_after * 1000), root.destroy)
+        root.after(100, lambda: (root.lift(), root.focus_force()))
         messagebox.showinfo(title, message, parent=root)
-        root.destroy()
+        try:
+            root.destroy()
+        except Exception:  # noqa: BLE001 - already closed by close_after
+            pass
         return True
     except Exception:  # noqa: BLE001 - no display, no tkinter: log instead
         if secret:
@@ -166,6 +176,42 @@ AUTOSTART_TEXTS = {
 }
 
 
+UPDATE_HINT = (
+    "AirMan looks for a new version on GitHub once a day (the first time a minute "
+    "after it starts).\n\n"
+    "Off: it only tells you, in a tray message and in the tray menu. You decide when "
+    "to install it (Check for updates).\n\n"
+    "On: it downloads and installs the new version by itself, while nothing plays, "
+    "after checking its SHA-256 checksum.")
+
+
+def _tooltip(widget, text: str) -> None:
+    """Show text in a small box while the mouse is over the widget."""
+    import tkinter
+
+    tip: dict = {}
+
+    def show(event=None) -> None:
+        if tip.get("win"):
+            return
+        win = tkinter.Toplevel(widget)
+        win.wm_overrideredirect(True)
+        win.attributes("-topmost", True)
+        win.wm_geometry(f"+{widget.winfo_rootx() + 20}+{widget.winfo_rooty() + 24}")
+        tkinter.Label(win, text=text, justify="left", wraplength=360, background="#FFFFE0",
+                      relief="solid", borderwidth=1, padx=6, pady=4).pack()
+        tip["win"] = win
+
+    def hide(event=None) -> None:
+        win = tip.pop("win", None)
+        if win is not None:
+            win.destroy()
+
+    widget.bind("<Enter>", show)
+    widget.bind("<Leave>", hide)
+    widget.bind("<ButtonPress>", hide)
+
+
 def settings_dialog(values: dict, components: list[tuple[str, bool]],
                     autostart_modes: list[str], can_update: bool, on_install=None) -> dict | None:
     """Edit the main settings. Returns the new values, or None if cancelled.
@@ -250,8 +296,10 @@ def settings_dialog(values: dict, components: list[tuple[str, bool]],
     row += 1
     auto_update = tkinter.BooleanVar(value=values["auto_update"])
     if can_update:
-        ttk.Checkbutton(frame, text="Install updates automatically", variable=auto_update).grid(
-            row=row, column=1, sticky="w", pady=4)
+        check = ttk.Checkbutton(frame, text="Install updates automatically ⓘ",
+                                variable=auto_update)
+        check.grid(row=row, column=1, sticky="w", pady=4)
+        _tooltip(check, UPDATE_HINT)
         row += 1
 
     label("Components")

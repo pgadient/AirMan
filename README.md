@@ -113,7 +113,9 @@ built-in SHA-256 fingerprint). AirMan then runs in the background with an icon
 in the system tray: *Open AirMan*, *Settings…* (port, HTTPS, music folders,
 autostart after logging in or as a background server that starts with the
 computer, automatic updates), *Change password…*, *Check for updates*,
-*Open data folder*, *Quit*.
+*Open data folder*, *Restart AirMan*, *Quit*. As a background server AirMan
+keeps running without anybody logged in; after logging in, its icon opens,
+restarts or quits it, or switches back to the tray program.
 
 Its data lives in a `data` folder next to the program, so the folder can be
 copied anywhere.
@@ -206,7 +208,7 @@ browser shows a warning you can accept. To get rid of it for good, tap
 | `youtube_cookies_file` | `""` | optional, see below |
 | `ffmpeg_path` / `deno_path` | auto | set if the tools are not found automatically |
 | `offline_max_mb` | `20000` | size limit of the offline YouTube library (`0` = keep everything) |
-| `auto_update` | `true` | Windows program: install new releases automatically |
+| `auto_update` | `false` | Windows program: install new releases by itself; off = only tell in the tray |
 | `offer_downloads` | `true` | first start: offer to install a missing ffmpeg or Deno |
 | `radio_api_servers` | radio-browser.info | servers asked for the radio station search |
 | `spotify_client_id` | `""` | Client ID of your own Spotify developer app (not secret); empty = no Spotify |
@@ -262,8 +264,10 @@ play there: sign in at the computer again, or leave Remote Desktop with
 
 ## Updates
 
-The Windows program looks for a new release once a day and installs it while
-nothing is playing (can be switched off in *Settings*). It only takes the file
+The Windows program looks for a new release once a day and tells you in a tray
+message and in the tray menu; *Check for updates* installs it. If you switch on
+*Install updates automatically* in *Settings* (off by default), it installs new
+releases by itself while nothing is playing. Either way it only takes the file
 for its own processor from this repository's latest release, over HTTPS, and
 checks it against the SHA-256 checksum GitHub lists for it. On macOS and Linux,
 download the new version from the [releases](https://github.com/pgadient/AirMan/releases).

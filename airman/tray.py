@@ -97,6 +97,66 @@ def _anything_playing(server: "Server") -> bool:
     return any(s.status in ("playing", "loading") for s in speakers)
 
 
+def _control_icon(server: "Server", pystray, Image) -> int:
+    """AirMan runs as a background server (Windows task, also without anybody
+    logged in). This icon only controls it: open, restart, quit, or go back to
+    the tray program."""
+    from . import autostart
+
+    def open_airman(icon=None, item=None) -> None:
+        webbrowser.open(server.local_url)
+
+    def restart_server(icon=None, item=None) -> None:
+        if not gui.ask_yes_no("AirMan", "Restart the AirMan background server?\n\n"
+                                        "Music that is playing stops for a moment."):
+            return
+        _LOGGER.info("Background server restart from the tray")
+        try:
+            autostart.stop_server()
+            autostart.start_server()
+        except (OSError, subprocess.SubprocessError) as ex:
+            gui.show_error("AirMan", f"Could not restart the background server:\n{ex}")
+            return
+        icon.notify("The background server starts again.", "AirMan")
+
+    def quit_server(icon, item=None) -> None:
+        if not gui.ask_yes_no("AirMan", "Quit the AirMan background server?\n\nMusic stops. "
+                                        "It starts again with the next computer start, or "
+                                        "when you open AirMan again."):
+            return
+        _LOGGER.info("Background server stopped from the tray")
+        autostart.stop_server()
+        icon.stop()
+
+    def to_tray(icon, item=None) -> None:
+        if not gui.ask_yes_no("AirMan", "Stop the background server and run AirMan with "
+                                        "the tray icon after logging in instead?"):
+            return
+        try:
+            autostart.set_mode(autostart.LOGIN, server.data_dir)
+        except OSError as err:
+            gui.show_error("AirMan", f"Could not change autostart:\n{err}")
+            return
+        subprocess.Popen(_restart_command(), close_fds=True)  # noqa: S603
+        icon.stop()
+
+    def hide(icon, item=None) -> None:
+        icon.stop()
+
+    menu = pystray.Menu(
+        pystray.MenuItem("Open AirMan", open_airman, default=True),
+        pystray.MenuItem("Restart AirMan", restart_server),
+        pystray.MenuItem("Use the tray program instead…", to_tray),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Hide this icon", hide),
+        pystray.MenuItem("Quit AirMan", quit_server),
+    )
+    icon = pystray.Icon("AirMan", Image.open(ICON), f"{TOOLTIP} (background server)", menu)
+    _LOGGER.info("Background server runs; showing its control icon")
+    icon.run(setup=lambda icon: setattr(icon, "visible", True))
+    return 0
+
+
 def run(server: "Server") -> int:
     try:
         import pystray
@@ -114,21 +174,20 @@ def run(server: "Server") -> int:
     if updater.can_update():
         updater.cleanup()  # leftovers of a previous update
 
+    if sys.platform == "win32" and autostart.mode() == autostart.SERVER:
+        # The background server owns AirMan; this program only controls it. Start
+        # it if it is not running yet (a running one ignores the request).
+        try:
+            autostart.start_server()
+        except (OSError, subprocess.SubprocessError) as ex:
+            _LOGGER.warning("Could not start the background server: %s", ex)
+        return _control_icon(server, pystray, Image)
+
     background = BackgroundServer(server)
     try:
         background.start()
     except OSError as ex:
         _LOGGER.warning("Could not start the web server: %s", ex)
-        if autostart.mode() == autostart.SERVER and gui.ask_yes_no(
-                "AirMan", "AirMan runs as a background server.\n\nStop the background server "
-                          "and start AirMan with the tray icon after logging in instead?"):
-            try:
-                autostart.set_mode(autostart.LOGIN, server.data_dir)
-            except OSError as err:
-                gui.show_error("AirMan", f"Could not change autostart:\n{err}")
-                return 1
-            subprocess.Popen(_restart_command(), close_fds=True)  # noqa: S603
-            return 0
         # Most likely AirMan is already running: just open it.
         webbrowser.open(server.local_url)
         gui.show_info("AirMan", f"AirMan is already running (or port {server.port} is in use).\n"
@@ -222,8 +281,9 @@ def run(server: "Server") -> int:
             # The background server takes over as soon as this program frees the port.
             _LOGGER.info("Settings saved, the background server takes over")
             gui.show_info("AirMan", "AirMan now runs as a background server, also when nobody "
-                                    "is logged in. The tray icon closes.")
-            icon_ref["icon"].stop()
+                                    "is logged in. The tray icon stays, to open, restart or "
+                                    "quit it.", close_after=15)
+            restart()  # frees the port; the new program finds the server and controls it
             return
         _LOGGER.info("Settings saved, restarting")
         restart()
@@ -280,9 +340,12 @@ def run(server: "Server") -> int:
 
         time.sleep(60)
         while not state["restart"]:
-            if Config.load(config_file).auto_update:
-                find_update()
-                update = state["update"]
+            # Once a day: look for a new release. Only tell (tray message and menu)
+            # unless automatic updates are switched on in the settings.
+            auto = Config.load(config_file).auto_update
+            find_update()
+            update = state["update"]
+            if auto:
                 # Never interrupt music: install only while nothing plays.
                 if update is not None and not _anything_playing(server):
                     try:
@@ -292,7 +355,7 @@ def run(server: "Server") -> int:
                         return
                     except Exception as ex:  # noqa: BLE001
                         _LOGGER.warning("Automatic update failed: %s", ex)
-            time.sleep(3600 if state["update"] else 24 * 3600)
+            time.sleep(3600 if auto and state["update"] else 24 * 3600)
 
     def open_data(icon=None, item=None) -> None:
         _open_folder(server.data_dir)
@@ -300,6 +363,13 @@ def run(server: "Server") -> int:
     def quit_airman(icon, item=None) -> None:
         _LOGGER.info("Quit from tray")
         icon.stop()
+
+    def restart_airman(icon=None, item=None) -> None:
+        if _anything_playing(server) and not gui.ask_yes_no(
+                "AirMan", "Music is playing and stops for a moment. Restart AirMan?"):
+            return
+        _LOGGER.info("Restart from tray")
+        restart()
 
     menu = pystray.Menu(
         pystray.MenuItem("Open AirMan", open_airman, default=True),
@@ -311,6 +381,7 @@ def run(server: "Server") -> int:
         pystray.MenuItem("Check for updates", check_updates, visible=lambda item: updater.can_update()),
         pystray.MenuItem("Open data folder", open_data),
         pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Restart AirMan", restart_airman),
         pystray.MenuItem("Quit", quit_airman),
     )
     _LOGGER.info("Creating tray icon (%s)", ICON)

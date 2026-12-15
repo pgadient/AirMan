@@ -38,6 +38,14 @@ RADIO_API_SERVERS = [
 ]
 
 
+
+def windows_tool(name: str) -> str:
+    """Full path of a program in Windows' own System32 folder. A bare name would
+    also be looked up in the program's and the current folder first, where a
+    planted copy could run instead (with admin rights, at the admin prompt)."""
+    root = os.environ.get("SystemRoot") or r"C:\Windows"
+    return os.path.join(root, "System32", name)
+
 def app_dir() -> Path:
     """Directory the program lives in (next to the .exe when packaged)."""
     if getattr(sys, "frozen", False):
@@ -71,7 +79,8 @@ def restrict_to_user(path: Path) -> None:
     if not user:
         return
     try:
-        subprocess.run(["icacls", str(path), "/inheritance:r", "/grant:r", f"{user}:F"],
+        subprocess.run([windows_tool("icacls.exe"), str(path), "/inheritance:r",
+                        "/grant:r", f"{user}:F"],
                        check=False, capture_output=True, timeout=10,
                        creationflags=subprocess.CREATE_NO_WINDOW)
     except (OSError, subprocess.SubprocessError):
@@ -148,7 +157,7 @@ class Config:
     # Size limit of the offline YouTube library (data/yt-streams); 0 = never delete songs.
     offline_max_mb: int = 20000
     support_email: str = "debug@pcproblem.ch"  # where "Report bug" mails go
-    auto_update: bool = True  # standalone Windows program: look for updates once a day
+    auto_update: bool = False  # Windows program: install new releases by itself (else only tell)
     offer_downloads: bool = True  # first start: offer to install missing ffmpeg/Deno
     radio_api_servers: list[str] = field(default_factory=lambda: list(RADIO_API_SERVERS))
     # Client ID of your own Spotify developer app (empty = no Spotify). Not secret.

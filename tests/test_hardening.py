@@ -6,6 +6,7 @@ import asyncio
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from aiohttp.test_utils import AioHTTPTestCase
 from cryptography import x509
@@ -89,6 +90,19 @@ class CertificateTests(unittest.TestCase):
             constraints = ca.extensions.get_extension_for_class(x509.NameConstraints).value
             dns = [n.value for n in constraints.permitted_subtrees if isinstance(n, x509.DNSName)]
             self.assertTrue(all(n == "localhost" or n.endswith(".local") for n in dns), dns)
+
+    def test_long_computer_name(self) -> None:
+        # GitHub's Macs (and some real ones) have names longer than the 64
+        # characters a certificate name may have.
+        host = "Mac-mini-" + "x" * 77
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(tls.socket, "gethostname", return_value=host):
+            cert_file, _, ca_file = tls.ensure_certificates(Path(tmp))
+            ca = x509.load_pem_x509_certificate(ca_file.read_bytes())
+            leaf = x509.load_pem_x509_certificate(cert_file.read_bytes())
+        self.assertLessEqual(len(ca.subject.rfc4514_string()), 80)
+        names = leaf.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+        self.assertIn(f"{host.lower()}.local", names.get_values_for_type(x509.DNSName))
 
 
 class _FakeSpeakers:

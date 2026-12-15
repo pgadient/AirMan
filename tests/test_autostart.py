@@ -57,5 +57,31 @@ class AutostartTests(unittest.TestCase):
                 autostart.set_mode("server")
 
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows task")
+    def test_server_mode_keeps_the_login_icon_and_can_be_restarted(self) -> None:
+        calls: list[list[str]] = []
+
+        def run(args, **kwargs):
+            calls.append(list(args))
+            return mock.Mock(returncode=0)
+
+        with mock.patch.object(autostart, "_set_run_key") as run_key, \
+                mock.patch.object(autostart, "_elevated", return_value=0), \
+                mock.patch.object(autostart, "_task_exists", return_value=True):
+            self.assertTrue(autostart._windows(autostart.OFF, autostart.SERVER))
+        run_key.assert_called_once_with(True)  # the control icon after logging in
+
+        with mock.patch.object(autostart.subprocess, "run", side_effect=run), \
+                mock.patch.object(autostart, "_frozen", return_value=True):
+            autostart.stop_server()
+            autostart.start_server()
+        system32 = str(Path(autostart._tool("x")).parent).lower()
+        self.assertEqual(calls[0][1:3], ["/End", "/TN"])
+        self.assertIn("SESSION eq 0", calls[1])  # never this session's own program
+        self.assertEqual(calls[2][1:3], ["/Run", "/TN"])
+        for call in calls:  # full path: no planted copy in the current folder runs
+            self.assertEqual(str(Path(call[0]).parent).lower(), system32)
+
+
 if __name__ == "__main__":
     unittest.main()
