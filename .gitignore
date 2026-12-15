@@ -6,6 +6,7 @@ auth.json
 sessions.json
 state.json
 pairings.json
+spotify.json
 FIRST-PASSWORD.txt
 tls/
 

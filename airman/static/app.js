@@ -12,6 +12,11 @@ if (!Element.prototype.replaceChildren) {
 
 const TEXTS = {
   de: {
+    devices: "Geräte",
+    showMore: "Mehr anzeigen",
+    switchDevice: "Gerät wechseln",
+    selectedDevice: "Aktuelle Auswahl",
+    activePlayback: "Aktive Wiedergaben",
     lowDisk: "⚠ Nur noch {g} GB frei auf dem AirMan-Server. Neue Downloads und Uploads könnten fehlschlagen.",
     downloading: "Lädt herunter … {p}{eta}",
     timeLeft: " · noch {t}",
@@ -87,9 +92,65 @@ const TEXTS = {
     copied: "Logs kopiert. Im Issue einfügen.",
     toDay: "Tagmodus",
     toNight: "Nachtmodus",
-    groupOn: "Gruppe {g}: spielt synchron mit den anderen Lautsprechern der Gruppe",
-    groupName: "Gruppe {g}",
-    groupOff: "Keine Gruppe – tippen, um diesen Lautsprecher einer Gruppe zuzuordnen",
+    toClassic: "Modernes Design",
+    toPlayful: "Verspieltes Design",
+    stopAll: "Alle stoppen",
+    stopAllConfirm: "Alle Wiedergaben stoppen?",
+    groups: "Gruppen",
+    speakersTitle: "Lautsprecher",
+    groupNew: "Neue Gruppe",
+    groupName: "Name",
+    groupNamePlaceholder: "z. B. Obergeschoss",
+    groupMembers: "Lautsprecher in dieser Gruppe",
+    groupNone: "Noch keine Gruppen.",
+    groupHowTo: "Eine Gruppe spielt auf allen ihren Lautsprechern gleichzeitig. Ein Lautsprecher kann in mehreren Gruppen sein; startet eine Gruppe, übernimmt sie ihre Lautsprecher.",
+    groupEdit: "Gruppe bearbeiten",
+    groupTaken: "spielt gerade anderes",
+    groupUnlinked: "nicht dabei",
+    groupUnlink: "Für diese Wiedergabe abkoppeln",
+    groupLink: "Wieder dazunehmen",
+    groupSaved: "Gruppe gespeichert",
+    groupDeleted: "Gruppe gelöscht",
+    groupDeleteConfirm: "Gruppe «{g}» löschen?",
+    inGroup: "🔗 Spielt in der Gruppe {g}",
+    timers: "Zeitpläne",
+    timerAdd: "⏰ Zeitplan…",
+    timerNone: "Noch keine Zeitpläne.",
+    timerHowTo: "Neu: etwas suchen, antippen und „⏰ Zeitplan…“ wählen.",
+    timerFrom: "Start",
+    timerTo: "Stopp (optional)",
+    timerVolume: "Lautstärke setzen",
+    timerSkipBusy: "Nicht unterbrechen, wenn schon etwas läuft",
+    timerEnabled: "Aktiv",
+    timerSave: "Speichern",
+    timerDelete: "Löschen",
+    timerSaved: "Zeitplan gespeichert",
+    timerSpeaker: "Lautsprecher",
+    timerDays: "Tage",
+    timerDeleteConfirm: "Diesen Zeitplan löschen?",
+    timerDaily: "Täglich",
+    spotifyConnect: "Mit Spotify verbinden",
+    spotifyHint: "Einmal bei Spotify anmelden (Premium). AirMan speichert kein Passwort.",
+    soloistHint: "Spotify spielt neuere Konten nur noch mit seinem eigenen Player „Soloist“ ab. AirMan lädt ihn direkt von Spotify und hält ihn aktuell.",
+    soloistKey: "Soloist-API-Schlüssel",
+    soloistKeySteps: "Einmal: auf der Spotify-Entwicklerseite einen Soloist-API-Schlüssel erzeugen und hier einfügen. Er bleibt nur auf diesem Computer.",
+    soloistKeyOpen: "Schlüssel holen",
+    soloistKeySave: "Speichern",
+    soloistLoading: "Soloist wird geladen …",
+    soloistRemove: "Soloist trennen",
+    soloistRemoveConfirm: "Soloist-Schlüssel und Kopplung entfernen?",
+    soloistReady: "Spotify-Player: Soloist ✓",
+    spotifyPair: "Mit Spotify-App koppeln",
+    spotifyPairSteps: "Öffne jetzt die Spotify-App im gleichen WLAN, tippe auf das Gerät-Symbol und wähle „AirMan“. AirMan wartet 2 Minuten.",
+    spotifyPlayerDone: "AirMan-Player für Spotify bereit",
+    spotifyPairTimeout: "Keine Kopplung erhalten, bitte nochmals versuchen",
+    spotifyAdd: "+ Konto",
+    spotifyRemove: "Trennen",
+    spotifyRemoveConfirm: "Spotify-Konto „{n}“ trennen?",
+    spotifyDone: "Spotify verbunden",
+    spotifyFailed: "Spotify-Anmeldung fehlgeschlagen",
+    lockVolume: "Lautstärke sperren",
+    unlockVolume: "Lautstärke ist gesperrt – tippen zum Entsperren",
     startFailed: "AirMan konnte nicht starten",
     reload: "Neu laden",
     pairHint: "Dieses Apple TV muss einmal gekoppelt werden. Danach zeigt es eine PIN auf dem Fernseher.",
@@ -107,6 +168,11 @@ const TEXTS = {
     resumeAt: "Ab Position: {t}",
   },
   en: {
+    devices: "Devices",
+    showMore: "Show more",
+    switchDevice: "Switch device",
+    selectedDevice: "Current selection",
+    activePlayback: "Now playing",
     lowDisk: "⚠ Only {g} GB free on the AirMan server. New downloads and uploads may fail.",
     downloading: "Downloading … {p}{eta}",
     timeLeft: " · {t} left",
@@ -182,9 +248,65 @@ const TEXTS = {
     copied: "Logs copied. Paste them into the issue.",
     toDay: "Day mode",
     toNight: "Night mode",
-    groupOn: "Group {g}: plays in sync with the other speakers of the group",
-    groupName: "Group {g}",
-    groupOff: "No group – tap to put this speaker into a group",
+    toClassic: "Modern design",
+    toPlayful: "Playful design",
+    stopAll: "Stop all",
+    stopAllConfirm: "Stop playback on all speakers?",
+    groups: "Groups",
+    speakersTitle: "Speakers",
+    groupNew: "New group",
+    groupName: "Name",
+    groupNamePlaceholder: "e.g. Upstairs",
+    groupMembers: "Speakers in this group",
+    groupNone: "No groups yet.",
+    groupHowTo: "A group plays on all its speakers at once. A speaker can be in several groups; when a group starts, it takes over its speakers.",
+    groupEdit: "Edit group",
+    groupTaken: "playing something else",
+    groupUnlinked: "unlinked",
+    groupUnlink: "Unlink for this playback",
+    groupLink: "Link again",
+    groupSaved: "Group saved",
+    groupDeleted: "Group deleted",
+    groupDeleteConfirm: "Delete the group “{g}”?",
+    inGroup: "🔗 Playing in the group {g}",
+    timers: "Timers",
+    timerAdd: "⏰ Timer…",
+    timerNone: "No timers yet.",
+    timerHowTo: "New: search something, tap it and choose “⏰ Timer…”.",
+    timerFrom: "Start",
+    timerTo: "Stop (optional)",
+    timerVolume: "Set volume",
+    timerSkipBusy: "Do not interrupt when something already plays",
+    timerEnabled: "On",
+    timerSave: "Save",
+    timerDelete: "Delete",
+    timerSaved: "Timer saved",
+    timerSpeaker: "Speaker",
+    timerDays: "Days",
+    timerDeleteConfirm: "Delete this timer?",
+    timerDaily: "Daily",
+    spotifyConnect: "Connect Spotify",
+    spotifyHint: "Log in to Spotify once (Premium). AirMan never stores a password.",
+    soloistHint: "Spotify plays newer accounts only with its own player “Soloist”. AirMan downloads it straight from Spotify and keeps it up to date.",
+    soloistKey: "Soloist API key",
+    soloistKeySteps: "Once: create a Soloist API key on Spotify's developer site and paste it here. It stays on this computer only.",
+    soloistKeyOpen: "Get the key",
+    soloistKeySave: "Save",
+    soloistLoading: "Loading Soloist …",
+    soloistRemove: "Disconnect Soloist",
+    soloistRemoveConfirm: "Remove the Soloist key and pairing?",
+    soloistReady: "Spotify player: Soloist ✓",
+    spotifyPair: "Pair with the Spotify app",
+    spotifyPairSteps: "Now open the Spotify app on the same Wi-Fi, tap the devices icon and pick “AirMan”. AirMan waits 2 minutes.",
+    spotifyPlayerDone: "AirMan player ready for Spotify",
+    spotifyPairTimeout: "No pairing arrived, please try again",
+    spotifyAdd: "+ Account",
+    spotifyRemove: "Disconnect",
+    spotifyRemoveConfirm: "Disconnect the Spotify account “{n}”?",
+    spotifyDone: "Spotify connected",
+    spotifyFailed: "Spotify login failed",
+    lockVolume: "Lock the volume",
+    unlockVolume: "Volume is locked – tap to unlock",
     startFailed: "AirMan could not start",
     reload: "Reload",
     pairHint: "This Apple TV must be paired once. It then shows a PIN on the TV.",
@@ -202,6 +324,11 @@ const TEXTS = {
     resumeAt: "From position: {t}",
   },
   gsw: {
+    devices: "Grät",
+    showMore: "Meh aazeige",
+    switchDevice: "Grät wächsle",
+    selectedDevice: "Aktuelli Uswahl",
+    activePlayback: "Aktivi Wiedergabe",
     lowDisk: "⚠ Nume no {g} GB frei uf em AirMan-Server. Neui Downloads und Uploads chönnted fehlschlah.",
     downloading: "Ladt abe … {p}{eta}",
     timeLeft: " · no {t}",
@@ -277,9 +404,65 @@ const TEXTS = {
     copied: "Logs kopiert. Im Issue iifüege.",
     toDay: "Tagmodus",
     toNight: "Nachtmodus",
-    groupOn: "Gruppe {g}: spielt synchron mit de andere Luutsprächer vo de Gruppe",
-    groupName: "Gruppe {g}",
-    groupOff: "Kei Gruppe – tippe, zum de Luutsprächer ere Gruppe zuezordne",
+    toClassic: "Moderns Design",
+    toPlayful: "Verspilts Design",
+    stopAll: "Alli stoppe",
+    stopAllConfirm: "Alli Wiedergabe stoppe?",
+    groups: "Gruppe",
+    speakersTitle: "Luutsprächer",
+    groupNew: "Neui Gruppe",
+    groupName: "Name",
+    groupNamePlaceholder: "z. B. Obergschoss",
+    groupMembers: "Luutsprächer i dere Gruppe",
+    groupNone: "No kei Gruppe.",
+    groupHowTo: "E Gruppe spielt uf allne ihrne Luutsprächer glichziitig. En Luutsprächer cha i mehrere Gruppe sii; wänn e Gruppe startet, übernimmt si ihri Luutsprächer.",
+    groupEdit: "Gruppe bearbeite",
+    groupTaken: "spielt grad öppis anders",
+    groupUnlinked: "nöd debii",
+    groupUnlink: "Für die Wiedergab abkopple",
+    groupLink: "Wider dezue neh",
+    groupSaved: "Gruppe gspeicheret",
+    groupDeleted: "Gruppe glöscht",
+    groupDeleteConfirm: "Gruppe «{g}» lösche?",
+    inGroup: "🔗 Spielt i de Gruppe {g}",
+    timers: "Ziitplän",
+    timerAdd: "⏰ Plane…",
+    timerNone: "No kei Ziitplän.",
+    timerHowTo: "Neu: öppis sueche, aatippe und „⏰ Plane…“ wähle.",
+    timerFrom: "Start",
+    timerTo: "Stopp (optional)",
+    timerVolume: "Lutstärchi setze",
+    timerSkipBusy: "Nöd unterbräche, wenn scho öppis lauft",
+    timerEnabled: "Aktiv",
+    timerSave: "Speichere",
+    timerDelete: "Lösche",
+    timerSaved: "Ziitplan gspeicheret",
+    timerSpeaker: "Lutsprächer",
+    timerDays: "Täg",
+    timerDeleteConfirm: "De Ziitplan lösche?",
+    timerDaily: "Täglich",
+    spotifyConnect: "Mit Spotify verbinde",
+    spotifyHint: "Eimal bi Spotify aamälde (Premium). AirMan speicheret kei Passwort.",
+    soloistHint: "Spotify spilt neueri Konte nume no mit sim eigete Player „Soloist“ ab. AirMan ladet en direkt vo Spotify und haltet en aktuell.",
+    soloistKey: "Soloist-API-Schlüssel",
+    soloistKeySteps: "Eimal: uf de Spotify-Entwicklersite en Soloist-API-Schlüssel mache und da iifüege. Er bliibt nume uf dem Computer.",
+    soloistKeyOpen: "Schlüssel hole",
+    soloistKeySave: "Speichere",
+    soloistLoading: "Soloist wird glade …",
+    soloistRemove: "Soloist trenne",
+    soloistRemoveConfirm: "Soloist-Schlüssel und Kopplig entferne?",
+    soloistReady: "Spotify-Player: Soloist ✓",
+    spotifyPair: "Mit de Spotify-App kopple",
+    spotifyPairSteps: "Tue jetzt d Spotify-App im glyche WLAN uf, tipp ufs Grät-Symbol und wähl „AirMan“. AirMan wartet 2 Minute.",
+    spotifyPlayerDone: "AirMan-Player für Spotify parat",
+    spotifyPairTimeout: "Kei Kopplig becho, bitte nomal probiere",
+    spotifyAdd: "+ Konto",
+    spotifyRemove: "Trenne",
+    spotifyRemoveConfirm: "Spotify-Konto „{n}“ trenne?",
+    spotifyDone: "Spotify verbunde",
+    spotifyFailed: "Spotify-Aamäldig het nöd klappt",
+    lockVolume: "Luutstärchi sperre",
+    unlockVolume: "Luutstärchi isch gsperrt – tippe zum Entsperre",
     startFailed: "AirMan het nöd chönne starte",
     reload: "Neu lade",
     pairHint: "Das Apple TV muess eimal kopplet werde. Dänn zeigts e PIN uf em Fernseh.",
@@ -297,6 +480,11 @@ const TEXTS = {
     resumeAt: "Ab Position: {t}",
   },
   fr: {
+    devices: "Appareils",
+    showMore: "Afficher plus",
+    switchDevice: "Changer d’appareil",
+    selectedDevice: "Sélection actuelle",
+    activePlayback: "En cours de lecture",
     lowDisk: "⚠ Plus que {g} Go libres sur le serveur AirMan. Les nouveaux téléchargements et imports peuvent échouer.",
     downloading: "Téléchargement … {p}{eta}",
     timeLeft: " · encore {t}",
@@ -372,9 +560,65 @@ const TEXTS = {
     copied: "Logs copiés. Collez-les dans le ticket.",
     toDay: "Mode jour",
     toNight: "Mode nuit",
-    groupOn: "Groupe {g} : joue en synchronisation avec les autres enceintes du groupe",
-    groupName: "Groupe {g}",
-    groupOff: "Aucun groupe – touchez pour ajouter cette enceinte à un groupe",
+    toClassic: "Design moderne",
+    toPlayful: "Design ludique",
+    stopAll: "Tout arrêter",
+    stopAllConfirm: "Arrêter la lecture sur toutes les enceintes ?",
+    groups: "Groupes",
+    speakersTitle: "Enceintes",
+    groupNew: "Nouveau groupe",
+    groupName: "Nom",
+    groupNamePlaceholder: "p. ex. Étage",
+    groupMembers: "Enceintes de ce groupe",
+    groupNone: "Aucun groupe pour l’instant.",
+    groupHowTo: "Un groupe joue sur toutes ses enceintes à la fois. Une enceinte peut faire partie de plusieurs groupes ; quand un groupe démarre, il reprend ses enceintes.",
+    groupEdit: "Modifier le groupe",
+    groupTaken: "joue autre chose",
+    groupUnlinked: "détaché",
+    groupUnlink: "Détacher pour cette lecture",
+    groupLink: "Rattacher",
+    groupSaved: "Groupe enregistré",
+    groupDeleted: "Groupe supprimé",
+    groupDeleteConfirm: "Supprimer le groupe « {g} » ?",
+    inGroup: "🔗 Joue dans le groupe {g}",
+    timers: "Programmations",
+    timerAdd: "⏰ Programmer…",
+    timerNone: "Aucune programmation.",
+    timerHowTo: "Nouveau : cherchez quelque chose, touchez-le et choisissez « ⏰ Programmer… ».",
+    timerFrom: "Début",
+    timerTo: "Fin (facultatif)",
+    timerVolume: "Régler le volume",
+    timerSkipBusy: "Ne pas interrompre si quelque chose joue déjà",
+    timerEnabled: "Active",
+    timerSave: "Enregistrer",
+    timerDelete: "Supprimer",
+    timerSaved: "Programmation enregistrée",
+    timerSpeaker: "Haut-parleur",
+    timerDays: "Jours",
+    timerDeleteConfirm: "Supprimer cette programmation ?",
+    timerDaily: "Tous les jours",
+    spotifyConnect: "Connecter Spotify",
+    spotifyHint: "Connectez-vous une fois à Spotify (Premium). AirMan n’enregistre aucun mot de passe.",
+    soloistHint: "Spotify ne lit les comptes récents qu’avec son propre lecteur « Soloist ». AirMan le télécharge directement chez Spotify et le tient à jour.",
+    soloistKey: "Clé API Soloist",
+    soloistKeySteps: "Une fois : créez une clé API Soloist sur le site développeur de Spotify et collez-la ici. Elle reste sur cet ordinateur.",
+    soloistKeyOpen: "Obtenir la clé",
+    soloistKeySave: "Enregistrer",
+    soloistLoading: "Chargement de Soloist …",
+    soloistRemove: "Déconnecter Soloist",
+    soloistRemoveConfirm: "Supprimer la clé et l’association Soloist ?",
+    soloistReady: "Lecteur Spotify : Soloist ✓",
+    spotifyPair: "Associer avec l’app Spotify",
+    spotifyPairSteps: "Ouvrez maintenant l’app Spotify sur le même Wi-Fi, touchez l’icône des appareils et choisissez « AirMan ». AirMan attend 2 minutes.",
+    spotifyPlayerDone: "Lecteur AirMan prêt pour Spotify",
+    spotifyPairTimeout: "Aucune association reçue, veuillez réessayer",
+    spotifyAdd: "+ Compte",
+    spotifyRemove: "Déconnecter",
+    spotifyRemoveConfirm: "Déconnecter le compte Spotify « {n} » ?",
+    spotifyDone: "Spotify connecté",
+    spotifyFailed: "Échec de la connexion Spotify",
+    lockVolume: "Verrouiller le volume",
+    unlockVolume: "Le volume est verrouillé – touchez pour déverrouiller",
     startFailed: "AirMan n'a pas pu démarrer",
     reload: "Recharger",
     pairHint: "Cet Apple TV doit être jumelé une fois. Il affiche alors un code PIN sur le téléviseur.",
@@ -392,6 +636,11 @@ const TEXTS = {
     resumeAt: "À partir de : {t}",
   },
   it: {
+    devices: "Dispositivi",
+    showMore: "Mostra altri",
+    switchDevice: "Cambia dispositivo",
+    selectedDevice: "Selezione attuale",
+    activePlayback: "In riproduzione",
     lowDisk: "⚠ Solo {g} GB liberi sul server di AirMan. Nuovi download e caricamenti potrebbero non riuscire.",
     downloading: "Download … {p}{eta}",
     timeLeft: " · ancora {t}",
@@ -467,9 +716,65 @@ const TEXTS = {
     copied: "Log copiati. Incollali nella issue.",
     toDay: "Modalità giorno",
     toNight: "Modalità notte",
-    groupOn: "Gruppo {g}: suona in sincrono con gli altri altoparlanti del gruppo",
-    groupName: "Gruppo {g}",
-    groupOff: "Nessun gruppo – tocca per aggiungere questo altoparlante a un gruppo",
+    toClassic: "Design moderno",
+    toPlayful: "Design giocoso",
+    stopAll: "Ferma tutto",
+    stopAllConfirm: "Fermare la riproduzione su tutti gli altoparlanti?",
+    groups: "Gruppi",
+    speakersTitle: "Altoparlanti",
+    groupNew: "Nuovo gruppo",
+    groupName: "Nome",
+    groupNamePlaceholder: "p. es. Piano di sopra",
+    groupMembers: "Altoparlanti di questo gruppo",
+    groupNone: "Ancora nessun gruppo.",
+    groupHowTo: "Un gruppo suona su tutti i suoi altoparlanti insieme. Un altoparlante può far parte di più gruppi; quando un gruppo parte, prende i suoi altoparlanti.",
+    groupEdit: "Modifica gruppo",
+    groupTaken: "sta suonando altro",
+    groupUnlinked: "scollegato",
+    groupUnlink: "Scollega per questa riproduzione",
+    groupLink: "Ricollega",
+    groupSaved: "Gruppo salvato",
+    groupDeleted: "Gruppo eliminato",
+    groupDeleteConfirm: "Eliminare il gruppo «{g}»?",
+    inGroup: "🔗 Suona nel gruppo {g}",
+    timers: "Timer",
+    timerAdd: "⏰ Programma…",
+    timerNone: "Ancora nessun timer.",
+    timerHowTo: "Nuovo: cerca qualcosa, toccalo e scegli «⏰ Programma…».",
+    timerFrom: "Inizio",
+    timerTo: "Fine (facoltativa)",
+    timerVolume: "Imposta il volume",
+    timerSkipBusy: "Non interrompere se sta già suonando qualcosa",
+    timerEnabled: "Attivo",
+    timerSave: "Salva",
+    timerDelete: "Elimina",
+    timerSaved: "Timer salvato",
+    timerSpeaker: "Altoparlante",
+    timerDays: "Giorni",
+    timerDeleteConfirm: "Eliminare questo timer?",
+    timerDaily: "Ogni giorno",
+    spotifyConnect: "Collega Spotify",
+    spotifyHint: "Accedi una volta a Spotify (Premium). AirMan non salva alcuna password.",
+    soloistHint: "Spotify riproduce gli account più recenti solo con il proprio player “Soloist”. AirMan lo scarica direttamente da Spotify e lo mantiene aggiornato.",
+    soloistKey: "Chiave API Soloist",
+    soloistKeySteps: "Una volta: crea una chiave API Soloist sul sito sviluppatori di Spotify e incollala qui. Resta solo su questo computer.",
+    soloistKeyOpen: "Ottieni la chiave",
+    soloistKeySave: "Salva",
+    soloistLoading: "Caricamento di Soloist …",
+    soloistRemove: "Scollega Soloist",
+    soloistRemoveConfirm: "Rimuovere la chiave e l’associazione di Soloist?",
+    soloistReady: "Player Spotify: Soloist ✓",
+    spotifyPair: "Associa con l’app Spotify",
+    spotifyPairSteps: "Apri ora l’app Spotify sulla stessa Wi-Fi, tocca l’icona dei dispositivi e scegli «AirMan». AirMan attende 2 minuti.",
+    spotifyPlayerDone: "Player AirMan pronto per Spotify",
+    spotifyPairTimeout: "Nessuna associazione ricevuta, riprova",
+    spotifyAdd: "+ Account",
+    spotifyRemove: "Scollega",
+    spotifyRemoveConfirm: "Scollegare l’account Spotify «{n}»?",
+    spotifyDone: "Spotify collegato",
+    spotifyFailed: "Accesso a Spotify non riuscito",
+    lockVolume: "Blocca il volume",
+    unlockVolume: "Il volume è bloccato – tocca per sbloccare",
     startFailed: "AirMan non è riuscito ad avviarsi",
     reload: "Ricarica",
     pairHint: "Questa Apple TV va abbinata una volta. Mostrerà poi un PIN sul televisore.",
@@ -487,6 +792,11 @@ const TEXTS = {
     resumeAt: "Dalla posizione: {t}",
   },
   es: {
+    devices: "Dispositivos",
+    showMore: "Mostrar más",
+    switchDevice: "Cambiar dispositivo",
+    selectedDevice: "Selección actual",
+    activePlayback: "Sonando ahora",
     lowDisk: "⚠ Solo quedan {g} GB libres en el servidor de AirMan. Las nuevas descargas y subidas podrían fallar.",
     downloading: "Descargando … {p}{eta}",
     timeLeft: " · faltan {t}",
@@ -562,9 +872,65 @@ const TEXTS = {
     copied: "Logs copiados. Pégalos en el issue.",
     toDay: "Modo día",
     toNight: "Modo noche",
-    groupOn: "Grupo {g}: suena sincronizado con los demás altavoces del grupo",
-    groupName: "Grupo {g}",
-    groupOff: "Sin grupo – toca para añadir este altavoz a un grupo",
+    toClassic: "Diseño moderno",
+    toPlayful: "Diseño divertido",
+    stopAll: "Parar todo",
+    stopAllConfirm: "¿Parar la reproducción en todos los altavoces?",
+    groups: "Grupos",
+    speakersTitle: "Altavoces",
+    groupNew: "Nuevo grupo",
+    groupName: "Nombre",
+    groupNamePlaceholder: "p. ej. Planta alta",
+    groupMembers: "Altavoces de este grupo",
+    groupNone: "Todavía no hay grupos.",
+    groupHowTo: "Un grupo suena en todos sus altavoces a la vez. Un altavoz puede estar en varios grupos; cuando un grupo empieza, toma sus altavoces.",
+    groupEdit: "Editar grupo",
+    groupTaken: "está sonando otra cosa",
+    groupUnlinked: "desvinculado",
+    groupUnlink: "Desvincular para esta reproducción",
+    groupLink: "Volver a vincular",
+    groupSaved: "Grupo guardado",
+    groupDeleted: "Grupo eliminado",
+    groupDeleteConfirm: "¿Eliminar el grupo «{g}»?",
+    inGroup: "🔗 Suena en el grupo {g}",
+    timers: "Programaciones",
+    timerAdd: "⏰ Programar…",
+    timerNone: "Aún no hay programaciones.",
+    timerHowTo: "Nuevo: busca algo, tócalo y elige «⏰ Programar…».",
+    timerFrom: "Inicio",
+    timerTo: "Fin (opcional)",
+    timerVolume: "Fijar el volumen",
+    timerSkipBusy: "No interrumpir si ya suena algo",
+    timerEnabled: "Activa",
+    timerSave: "Guardar",
+    timerDelete: "Eliminar",
+    timerSaved: "Programación guardada",
+    timerSpeaker: "Altavoz",
+    timerDays: "Días",
+    timerDeleteConfirm: "¿Eliminar esta programación?",
+    timerDaily: "Cada día",
+    spotifyConnect: "Conectar Spotify",
+    spotifyHint: "Inicia sesión en Spotify una vez (Premium). AirMan no guarda ninguna contraseña.",
+    soloistHint: "Spotify solo reproduce las cuentas nuevas con su propio reproductor «Soloist». AirMan lo descarga directamente de Spotify y lo mantiene al día.",
+    soloistKey: "Clave API de Soloist",
+    soloistKeySteps: "Una vez: crea una clave API de Soloist en el sitio para desarrolladores de Spotify y pégala aquí. Se queda solo en este ordenador.",
+    soloistKeyOpen: "Obtener la clave",
+    soloistKeySave: "Guardar",
+    soloistLoading: "Cargando Soloist …",
+    soloistRemove: "Desconectar Soloist",
+    soloistRemoveConfirm: "¿Quitar la clave y la vinculación de Soloist?",
+    soloistReady: "Reproductor de Spotify: Soloist ✓",
+    spotifyPair: "Vincular con la app de Spotify",
+    spotifyPairSteps: "Abre ahora la app de Spotify en la misma Wi-Fi, toca el icono de dispositivos y elige «AirMan». AirMan espera 2 minutos.",
+    spotifyPlayerDone: "Reproductor AirMan listo para Spotify",
+    spotifyPairTimeout: "No llegó ninguna vinculación, inténtalo de nuevo",
+    spotifyAdd: "+ Cuenta",
+    spotifyRemove: "Desconectar",
+    spotifyRemoveConfirm: "¿Desconectar la cuenta de Spotify «{n}»?",
+    spotifyDone: "Spotify conectado",
+    spotifyFailed: "No se pudo iniciar sesión en Spotify",
+    lockVolume: "Bloquear el volumen",
+    unlockVolume: "El volumen está bloqueado – toca para desbloquear",
     startFailed: "AirMan no pudo iniciarse",
     reload: "Recargar",
     pairHint: "Este Apple TV debe vincularse una vez. Después mostrará un PIN en el televisor.",
@@ -582,6 +948,11 @@ const TEXTS = {
     resumeAt: "Desde la posición: {t}",
   },
   pt: {
+    devices: "Dispositivos",
+    showMore: "Mostrar mais",
+    switchDevice: "Trocar dispositivo",
+    selectedDevice: "Seleção atual",
+    activePlayback: "A tocar agora",
     lowDisk: "⚠ Apenas {g} GB livres no servidor do AirMan. Novas transferências e carregamentos podem falhar.",
     downloading: "A transferir … {p}{eta}",
     timeLeft: " · faltam {t}",
@@ -657,9 +1028,65 @@ const TEXTS = {
     copied: "Logs copiados. Cole-os na issue.",
     toDay: "Modo dia",
     toNight: "Modo noite",
-    groupOn: "Grupo {g}: toca em sincronia com as outras colunas do grupo",
-    groupName: "Grupo {g}",
-    groupOff: "Sem grupo – toque para adicionar esta coluna a um grupo",
+    toClassic: "Design moderno",
+    toPlayful: "Design divertido",
+    stopAll: "Parar tudo",
+    stopAllConfirm: "Parar a reprodução em todas as colunas?",
+    groups: "Grupos",
+    speakersTitle: "Colunas",
+    groupNew: "Novo grupo",
+    groupName: "Nome",
+    groupNamePlaceholder: "p. ex. Piso de cima",
+    groupMembers: "Colunas deste grupo",
+    groupNone: "Ainda não há grupos.",
+    groupHowTo: "Um grupo toca em todas as suas colunas ao mesmo tempo. Uma coluna pode estar em vários grupos; quando um grupo começa, fica com as suas colunas.",
+    groupEdit: "Editar grupo",
+    groupTaken: "a tocar outra coisa",
+    groupUnlinked: "desligado",
+    groupUnlink: "Desligar nesta reprodução",
+    groupLink: "Voltar a ligar",
+    groupSaved: "Grupo guardado",
+    groupDeleted: "Grupo eliminado",
+    groupDeleteConfirm: "Eliminar o grupo «{g}»?",
+    inGroup: "🔗 A tocar no grupo {g}",
+    timers: "Programações",
+    timerAdd: "⏰ Programar…",
+    timerNone: "Ainda sem programações.",
+    timerHowTo: "Novo: procure algo, toque e escolha «⏰ Programar…».",
+    timerFrom: "Início",
+    timerTo: "Fim (opcional)",
+    timerVolume: "Definir o volume",
+    timerSkipBusy: "Não interromper se já estiver a tocar algo",
+    timerEnabled: "Ativa",
+    timerSave: "Guardar",
+    timerDelete: "Apagar",
+    timerSaved: "Programação guardada",
+    timerSpeaker: "Altifalante",
+    timerDays: "Dias",
+    timerDeleteConfirm: "Apagar esta programação?",
+    timerDaily: "Todos os dias",
+    spotifyConnect: "Ligar ao Spotify",
+    spotifyHint: "Inicie sessão no Spotify uma vez (Premium). O AirMan não guarda palavras-passe.",
+    soloistHint: "O Spotify só reproduz contas mais recentes com o seu próprio leitor «Soloist». O AirMan descarrega-o diretamente do Spotify e mantém-no atualizado.",
+    soloistKey: "Chave API do Soloist",
+    soloistKeySteps: "Uma vez: crie uma chave API do Soloist no site de programadores do Spotify e cole-a aqui. Fica só neste computador.",
+    soloistKeyOpen: "Obter a chave",
+    soloistKeySave: "Guardar",
+    soloistLoading: "A carregar o Soloist …",
+    soloistRemove: "Desligar o Soloist",
+    soloistRemoveConfirm: "Remover a chave e o emparelhamento do Soloist?",
+    soloistReady: "Leitor Spotify: Soloist ✓",
+    spotifyPair: "Emparelhar com a app Spotify",
+    spotifyPairSteps: "Abra agora a app Spotify na mesma Wi-Fi, toque no ícone de dispositivos e escolha «AirMan». O AirMan espera 2 minutos.",
+    spotifyPlayerDone: "Leitor AirMan pronto para o Spotify",
+    spotifyPairTimeout: "Nenhum emparelhamento recebido, tente de novo",
+    spotifyAdd: "+ Conta",
+    spotifyRemove: "Desligar",
+    spotifyRemoveConfirm: "Desligar a conta Spotify «{n}»?",
+    spotifyDone: "Spotify ligado",
+    spotifyFailed: "Falha ao iniciar sessão no Spotify",
+    lockVolume: "Bloquear o volume",
+    unlockVolume: "O volume está bloqueado – toque para desbloquear",
     startFailed: "Não foi possível iniciar o AirMan",
     reload: "Recarregar",
     pairHint: "Esta Apple TV tem de ser emparelhada uma vez. Depois mostra um PIN na televisão.",
@@ -743,6 +1170,21 @@ function svg(tag, attrs) {
   return el;
 }
 
+// A chain: two links held together, or pulled apart (not the volume lock 🔒).
+function chainIcon(closed) {
+  const icon = svg("svg", { viewBox: "0 0 24 24", width: "18", height: "18", "aria-hidden": "true",
+    fill: "none", stroke: "currentColor", "stroke-width": "2.2" });
+  const links = svg("g", { transform: "rotate(-45 12 12)" });
+  const [a, b] = closed ? [2, 10] : [0, 14];
+  links.append(svg("rect", { x: a, y: 8, width: 12, height: 8, rx: 4 }),
+    svg("rect", { x: b, y: 8, width: 12, height: 8, rx: 4 }));
+  icon.append(links);
+  if (!closed) {
+    icon.append(svg("path", { d: "M12 3v3M12 18v3M3 12h3M18 12h3", "stroke-width": "1.6" }));
+  }
+  return icon;
+}
+
 function bands(colors, vertical, weights = colors.map(() => 1)) {
   const total = weights.reduce((a, b) => a + b, 0);
   let pos = 0;
@@ -818,6 +1260,7 @@ function initLanguageButton() {
 // ----- day / night ---------------------------------------------------------------
 
 const THEME_COLORS = { day: "#FFC62B", night: "#1A2550" };
+const CLASSIC_COLORS = { day: "#F5F5F7", night: "#161618" };
 const systemNight = window.matchMedia("(prefers-color-scheme: dark)");
 
 function storedTheme() {
@@ -834,20 +1277,37 @@ function storedNightMascot() {
   try { return localStorage.getItem("airman.nightMascot"); } catch { return null; }
 }
 
+// Modern ("classic": plain and neutral, the default) or playful (mascot on a sky);
+// kept per device.
+function storedStyle() {
+  try { return localStorage.getItem("airman.style"); } catch { return null; }
+}
+
 function applyTheme() {
   const theme = currentTheme();
+  const classic = storedStyle() !== "playful";
+  if (classic) document.documentElement.dataset.style = "classic";
+  else delete document.documentElement.dataset.style;
   if (storedTheme()) document.documentElement.dataset.theme = theme;
   else delete document.documentElement.dataset.theme;
-  if (storedTheme()) {
-    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
-      meta.content = THEME_COLORS[theme];
-    });
-  }
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta, i) => {
+    const colors = classic ? CLASSIC_COLORS : THEME_COLORS;
+    meta.content = colors[storedTheme() ? theme : i === 0 ? "day" : "night"];
+  });
   // Favicon and logos follow the theme. Without a stored choice the favicon
   // links keep their media queries, so the browser follows the device itself.
   for (const name of ["day", "night"]) {
     const link = $(`favicon-${name}`);
-    if (link) link.href = `icons/${storedTheme() ? theme : name}/favicon.svg`;
+    if (link) link.href = classic ? "icons/classic/favicon.svg"
+      : `icons/${storedTheme() ? theme : name}/favicon.svg`;
+  }
+  const styleButton = $("style-toggle");
+  if (styleButton) {
+    // Like the day/night button it shows what a tap switches to.
+    styleButton.querySelector(".icon-playful").toggleAttribute("hidden", !classic);
+    styleButton.querySelector(".icon-modern").toggleAttribute("hidden", classic);
+    styleButton.setAttribute("aria-label", t(classic ? "toPlayful" : "toClassic"));
+    styleButton.title = styleButton.getAttribute("aria-label");
   }
   document.querySelectorAll(".theme-logo").forEach((img) => {
     img.src = `icons/${theme}/airman-icon.svg`;
@@ -871,6 +1331,7 @@ function applyTheme() {
     button.querySelector(".icon-sun").toggleAttribute("hidden", theme !== "night");
     button.querySelector(".icon-moon").toggleAttribute("hidden", theme === "night");
     button.setAttribute("aria-label", t(theme === "night" ? "toDay" : "toNight"));
+    button.title = button.getAttribute("aria-label");
   }
 }
 
@@ -878,6 +1339,12 @@ function toggleNightMascot() {
   if (currentTheme() !== "night") return;
   const next = document.documentElement.dataset.nightLook === "moon" ? "note" : "moon";
   try { localStorage.setItem("airman.nightMascot", next); } catch { /* private mode */ }
+  applyTheme();
+}
+
+function toggleStyle() {
+  const next = storedStyle() === "playful" ? "classic" : "playful";
+  try { localStorage.setItem("airman.style", next); } catch { /* private mode */ }
   applyTheme();
 }
 
@@ -927,6 +1394,10 @@ const ui = {
   })(),
   results: [],
   resultsAreList: false,
+  search: { q: "", source: "", page: 0, more: false, busy: false },
+  active: (() => {
+    try { return localStorage.getItem("airman.active") || ""; } catch { return ""; }
+  })(),
   pending: null,
   cards: new Map(),
   pollTimer: null,
@@ -986,8 +1457,16 @@ function showError(err) {
 
 // ----- login -------------------------------------------------------------------
 
+// Style, language and day/night buttons: in the header, or at the top of the login page.
+function placeTools(where) {
+  const tools = $("hero-tools");
+  if (where === "login") $("login").prepend(tools);
+  else document.querySelector(".hero").append(tools);
+}
+
 function showLogin() {
   stopPolling();
+  placeTools("login");
   $("app").hidden = true;
   $("login").hidden = false;
   document.documentElement.dataset.view = "login";
@@ -1048,7 +1527,10 @@ function renderTabs() {
         try { localStorage.setItem("airman.source", src.name); } catch { /* private mode */ }
         renderTabs();
         // The files tab lists everything right away; other tabs need a search term.
-        if (src.name === "local" || $("query").value.trim()) onSearch();
+        if (src.name === "spotify" && spotifyNeedsLogin()) renderSpotifyConnect();
+        else if (src.name === "spotify" && spotifyNeedsPlayer() && !$("query").value.trim()) {
+          renderSpotifyPlayer();
+        } else if (src.name === "local" || $("query").value.trim()) onSearch();
       },
     }, src.name === "local" ? t("files") : src.label)));
   if (!ui.state.sources.some((s) => s.name === ui.source)) {
@@ -1059,14 +1541,17 @@ function renderTabs() {
 async function onSearch(event) {
   if (event) event.preventDefault();
   const q = $("query").value.trim();
+  if (ui.source === "spotify" && spotifyNeedsLogin()) return renderSpotifyConnect();
   if (!q && ui.source !== "local") return;
   $("query").blur();
-  $("results").hidden = false;
+  showResults();
   $("results-info").textContent = t("searching");
   $("results-list").replaceChildren();
+  ui.search = { q, source: ui.source, page: 0, more: false, busy: false };
   try {
     const data = await api("/api/search", { q, source: ui.source });
     ui.results = data.results;
+    ui.search.more = Boolean(data.more);
     // A pasted playlist link becomes a queue; a normal search does not.
     ui.resultsAreList = /^https?:\/\//.test(q) && data.results.length > 1;
     renderResults();
@@ -1074,6 +1559,65 @@ async function onSearch(event) {
     $("results-info").textContent = "";
     showError(err);
   }
+}
+
+// "Show more": the next page of the same search, added below.
+async function searchMore() {
+  const search = ui.search;
+  if (search.busy || !search.more) return;
+  search.busy = true;
+  renderResults();
+  try {
+    const data = await api("/api/search",
+      { q: search.q, source: search.source, page: search.page + 1 });
+    if (ui.search !== search) return;  // a new search started meanwhile
+    search.page += 1;
+    search.more = Boolean(data.more) && data.results.length > 0;
+    const known = new Set(ui.results.map((r) => r.source + r.ref));
+    ui.results = ui.results.concat(data.results.filter((r) => !known.has(r.source + r.ref)));
+  } catch (err) {
+    showError(err);
+  } finally {
+    search.busy = false;
+    if (ui.search === search) renderResults();
+  }
+}
+
+// The search view covers the page until it is closed or something was chosen.
+// The phone's back button closes it too.
+function openSearch() {
+  if ($("search-view").classList.contains("open")) return;
+  $("search-view").classList.add("open");
+  document.body.classList.add("search-open");
+  pushLayer();
+}
+
+function showResults() {
+  $("results").hidden = false;
+  openSearch();
+}
+
+function hideResults() {
+  $("search-view").classList.remove("open");
+  document.body.classList.remove("search-open");
+  $("query").value = "";
+  $("results").hidden = true;
+  ui.results = [];
+  ui.search = { q: "", source: "", page: 0, more: false, busy: false };
+}
+
+// Layers (search view, device list) get a history entry, so "back" closes them.
+function pushLayer() {
+  if (!(history.state && history.state.airmanLayer)) history.pushState({ airmanLayer: true }, "");
+}
+
+function popLayer() {
+  if (history.state && history.state.airmanLayer) history.back();
+}
+
+function onHistoryBack() {
+  if ($("search-view").classList.contains("open")) hideResults();
+  closeDevices(false);
 }
 
 function trackLine(track) {
@@ -1097,12 +1641,13 @@ function formatSize(bytes) {
   return `${mb.toLocaleString(locale, { maximumFractionDigits: mb < 10 ? 1 : 0 })} MB`;
 }
 
-// Small preview: YouTube image through AirMan, otherwise a symbol.
+// Small preview: YouTube image or Spotify cover through AirMan, otherwise a symbol.
 function trackRow(track) {
   const icon = () => h("span", { class: "thumb thumb-icon", "aria-hidden": "true" },
-    track.live ? "📻" : "🎵");
+    track.live ? "📻" : /^spotify:(playlist|album):/.test(track.ref) ? "📃" : "🎵");
   const thumb = track.thumb
-    ? h("img", { class: "thumb", src: `thumbs/${encodeURIComponent(track.thumb)}.jpg`,
+    ? h("img", { class: track.thumb.length === 40 ? "thumb cover" : "thumb",
+      src: `thumbs/${encodeURIComponent(track.thumb)}.jpg`,
       alt: "", loading: "lazy", width: "64", height: "36",
       onerror: (e) => e.target.replaceWith(icon()) })
     : icon();
@@ -1123,6 +1668,183 @@ function renderResults() {
     }
     return row;
   }));
+  if (ui.search.more || ui.search.busy) {
+    $("results-list").append(h("li", { class: "more-row" },
+      h("button", { type: "button", disabled: ui.search.busy ? "" : null, onclick: searchMore },
+        t(ui.search.busy ? "searching" : "showMore"))));
+  }
+  if (ui.source === "spotify") $("results-list").append(spotifyAccountRow());
+}
+
+// ----- Spotify -----------------------------------------------------------------------
+
+function spotifyAccounts() {
+  return (ui.state.spotify || {}).accounts || [];
+}
+
+function spotifyNeedsLogin() {
+  return !spotifyAccounts().length;
+}
+
+// Searching works with the AirMan login; playing needs Spotify's player Soloist
+// set up once.
+function spotifyNeedsPlayer() {
+  const soloist = (ui.state.spotify || {}).soloist || {};
+  return Boolean(soloist.supported) && !soloist.paired;
+}
+
+function spotifyPairing() {
+  return Boolean(((ui.state.spotify || {}).soloist || {}).pairing);
+}
+
+function renderSpotifyConnect() {
+  showResults();
+  $("upload-btn").hidden = true;
+  $("results-info").textContent = t("spotifyHint");
+  $("results-list").replaceChildren(h("li", { class: "spotify-accounts" },
+    h("button", { type: "button", class: "primary", onclick: connectSpotify }, t("spotifyConnect"))));
+}
+
+// Login happens on Spotify's own page; it sends the browser back to AirMan afterwards.
+async function connectSpotify() {
+  try {
+    const data = await api("/api/spotify/login", {});
+    window.location.href = data.url;
+  } catch (err) {
+    showError(err);
+  }
+}
+
+// Only the setup box and the accounts, before anything was searched.
+function renderSpotifyPlayer() {
+  showResults();
+  $("upload-btn").hidden = true;
+  $("results-info").textContent = "";
+  $("results-list").replaceChildren(spotifyAccountRow());
+}
+
+// Setting up Soloist: the API key, then picking "AirMan" in the Spotify app.
+function spotifyPlayerBox() {
+  const box = h("div", { class: "spotify-player" });
+  const pairing = () => {
+    box.replaceChildren(h("p", {}, t("spotifyPairSteps")));
+    waitForPlayer(Date.now() + 125000);
+  };
+  box.append(...soloistSetup(box, pairing));
+  if (spotifyPairing()) pairing();
+  return box;
+}
+
+// Spotify's own player: the user's Soloist API key once, then pairing in the Spotify app.
+function soloistSetup(box, pairing) {
+  const soloist = ui.state.spotify.soloist;
+  const parts = [h("p", {}, t("soloistHint"))];
+  if (soloist.capture) parts.push(h("p", { class: "warn" }, `⚠ ${soloist.capture}`));
+  if (!soloist.key) {
+    const field = h("input", { type: "password", class: "paste-field", autocomplete: "off",
+      placeholder: t("soloistKey") });
+    const save = async () => {
+      try {
+        ui.state.spotify = await api("/api/spotify/soloist-key", { key: field.value });
+        box.replaceWith(spotifyPlayerBox());
+      } catch (err) {
+        showError(err);
+      }
+    };
+    parts.push(h("p", {}, t("soloistKeySteps")),
+      h("a", { class: "button", href: "https://developer.spotify.com/dashboard/soloist",
+        target: "_blank", rel: "noopener noreferrer" }, t("soloistKeyOpen")),
+      field, h("button", { type: "button", class: "primary", onclick: save }, t("soloistKeySave")));
+  } else {
+    const pairSoloist = async (event) => {
+      event.target.disabled = true;
+      event.target.textContent = t("soloistLoading");
+      try {
+        ui.state.spotify = await api("/api/spotify/soloist-pair", {});
+        pairing();
+      } catch (err) {
+        event.target.disabled = false;
+        event.target.textContent = t("spotifyPair");
+        showError(err);
+      }
+    };
+    parts.push(h("button", { type: "button", class: "primary", onclick: pairSoloist }, t("spotifyPair")),
+      h("button", { type: "button", class: "link", onclick: removeSoloist }, t("soloistRemove")));
+  }
+  return parts;
+}
+
+async function removeSoloist() {
+  if (!window.confirm(t("soloistRemoveConfirm"))) return;
+  try {
+    ui.state.spotify = await api("/api/spotify/soloist-remove", {});
+    renderResultsOrPlayer();
+  } catch (err) {
+    showError(err);
+  }
+}
+
+// While pairing: look every few seconds whether Soloist got picked.
+async function waitForPlayer(until) {
+  clearTimeout(waitForPlayer.timer);
+  try {
+    ui.state = await api("/api/state");
+  } catch (err) {
+    return showError(err);
+  }
+  if (!spotifyNeedsPlayer()) {
+    toast(t("spotifyPlayerDone"));
+    return renderResultsOrPlayer();
+  }
+  if (!spotifyPairing() || Date.now() > until) {
+    toast(t("spotifyPairTimeout"));
+    return renderResultsOrPlayer();
+  }
+  waitForPlayer.timer = setTimeout(() => waitForPlayer(until), 3000);
+}
+
+function renderResultsOrPlayer() {
+  if (ui.source !== "spotify") return;
+  if (ui.results.length && ui.results[0].source === "spotify") renderResults();
+  else renderSpotifyPlayer();
+}
+
+function spotifyAccountRow() {
+  const soloist = (ui.state.spotify || {}).soloist || {};
+  return h("li", { class: "spotify-accounts" },
+    spotifyNeedsPlayer() ? spotifyPlayerBox() : null,
+    soloist.supported && soloist.paired
+      ? h("span", { class: "spotify-account" }, `${t("soloistReady")} `,
+        h("button", { type: "button", class: "link", onclick: removeSoloist }, t("soloistRemove")))
+      : null,
+    ...spotifyAccounts().map((a) => h("span", { class: "spotify-account" }, `Spotify: ${a.name} `,
+      h("button", { type: "button", class: "link", onclick: () => removeSpotify(a) },
+        t("spotifyRemove")))),
+    h("button", { type: "button", class: "link", onclick: connectSpotify }, t("spotifyAdd")));
+}
+
+async function removeSpotify(account) {
+  if (!window.confirm(t("spotifyRemoveConfirm", { n: account.name }))) return;
+  try {
+    ui.state.spotify = await api("/api/spotify/remove", { id: account.id });
+    if (spotifyAccounts().length) renderResults();
+    else renderSpotifyConnect();
+  } catch (err) {
+    showError(err);
+  }
+}
+
+// After the login Spotify's page sends the browser back to /#spotify-ok (or -error).
+function handleSpotifyReturn() {
+  const hash = window.location.hash;
+  if (hash !== "#spotify-ok" && hash !== "#spotify-error") return false;
+  history.replaceState(null, "", window.location.pathname);
+  toast(t(hash === "#spotify-ok" ? "spotifyDone" : "spotifyFailed"));
+  if (hash === "#spotify-ok") {
+    ui.source = "spotify";
+    renderTabs();
+  }
+  return hash === "#spotify-ok";
 }
 
 // ----- uploads ---------------------------------------------------------------------
@@ -1164,8 +1886,8 @@ function uploadFiles(files) {
 }
 
 function closeResults() {
-  $("results").hidden = true;
-  ui.results = [];
+  hideResults();
+  popLayer();
 }
 
 // ----- choosing a speaker --------------------------------------------------------
@@ -1173,7 +1895,9 @@ function closeResults() {
 function playableSpeakers() {
   const list = ui.state.speakers.filter((s) => s.online && !s.needs_pairing);
   const last = ui.state.last_speaker;
-  return list.sort((a, b) => (b.id === last) - (a.id === last));
+  const active = activeId();
+  return list.sort((a, b) => (b.id === active) - (a.id === active)
+    || (b.id === last) - (a.id === last));
 }
 
 function choose(index) {
@@ -1185,8 +1909,244 @@ function choose(index) {
   $("sheet-hint").textContent = t(playlistMode() ? "addTo" : "playOn");
   $("sheet-speakers").replaceChildren(...speakers.map((s, i) =>
     h("button", { type: "button", class: i === 0 ? "primary" : "", onclick: () => playOn(s) },
-      s.group ? `${s.name} · ${t("groupName", { g: s.group })}` : s.name)));
+      speakerLabel(s))),
+  h("button", { type: "button", class: "link", onclick: () => {
+    const track = ui.results[index];
+    closeSheet();
+    editTimer({ track, speaker: (speakers[0] || {}).id });
+  } }, t("timerAdd")));
   $("sheet").hidden = false;
+}
+
+// ----- weekly timer ------------------------------------------------------------------
+
+// Short weekday names, Monday first (0 = Monday, like the server).
+function weekdayNames() {
+  const locale = LANG === "gsw" ? "de-CH" : LANG;
+  const fmt = new Intl.DateTimeFormat(locale, { weekday: "short" });
+  return [...Array(7)].map((_, i) => fmt.format(new Date(2024, 0, 1 + i)));  // 1 Jan 2024: Monday
+}
+
+function daysText(days) {
+  const names = weekdayNames();
+  if (days.length === 7) return t("timerDaily");
+  // Runs of following days as "Mo–Fr".
+  const parts = [];
+  for (let i = 0; i < days.length; i++) {
+    let j = i;
+    while (j + 1 < days.length && days[j + 1] === days[j] + 1) j++;
+    parts.push(j - i >= 2 ? `${names[days[i]]}–${names[days[j]]}` : days.slice(i, j + 1).map((d) => names[d]).join(", "));
+    i = j;
+  }
+  return parts.join(", ");
+}
+
+function speakerName(id) {
+  const s = ui.state.speakers.find((x) => x.id === id);
+  return s ? speakerLabel(s) : "?";
+}
+
+function speakerLabel(s) {
+  return s.kind === "group" ? `🔗 ${s.name}` : s.name;
+}
+
+async function openTimers() {
+  try {
+    const data = await api("/api/schedule");
+    renderTimers(data.entries);
+  } catch (err) {
+    showError(err);
+  }
+}
+
+function renderTimers(entries) {
+  $("timer-title").textContent = t("timers");
+  const rows = entries.map((e) => h("div", { class: `timer-row${e.enabled ? "" : " off"}` },
+    h("button", { type: "button", class: "timer-main", onclick: () => editTimer(e) },
+      h("span", { class: "timer-time" }, e.stop ? `${e.start}–${e.stop}` : e.start),
+      h("span", { class: "timer-what" }, e.track.title),
+      h("span", { class: "muted small" }, `${daysText(e.days)} · ${speakerName(e.speaker)}`)),
+    h("input", { type: "checkbox", class: "timer-switch", checked: e.enabled,
+      "aria-label": t("timerEnabled"),
+      onchange: (ev) => saveTimer({ ...e, enabled: ev.target.checked }, false) })));
+  $("timer-body").replaceChildren(
+    ...(rows.length ? rows : [h("p", { class: "muted" }, t("timerNone"))]),
+    h("p", { class: "muted small" }, t("timerHowTo")));
+  $("timer-sheet").hidden = false;
+}
+
+function editTimer(entry) {
+  const e = { enabled: true, days: [0, 1, 2, 3, 4], start: "07:30", stop: "", volume: null,
+    skip_busy: true, ...entry };
+  $("timer-title").textContent = e.track.title;
+  const names = weekdayNames();
+  const days = new Set(e.days);
+  const dayButtons = names.map((name, d) => {
+    const b = h("button", { type: "button", class: `day${days.has(d) ? " on" : ""}`,
+      "aria-pressed": String(days.has(d)) }, name);
+    b.onclick = () => {
+      if (days.has(d)) days.delete(d); else days.add(d);
+      b.classList.toggle("on", days.has(d));
+      b.setAttribute("aria-pressed", String(days.has(d)));
+    };
+    return b;
+  });
+  const speaker = h("select", {}, ...ui.state.speakers.filter((s) => !s.needs_pairing).map((s) =>
+    h("option", { value: s.id, selected: s.id === e.speaker }, speakerLabel(s))));
+  const start = h("input", { type: "time", value: e.start, required: true });
+  const stop = h("input", { type: "time", value: e.stop || "" });
+  const useVolume = h("input", { type: "checkbox", checked: e.volume !== null });
+  const volume = h("input", { type: "range", min: "0", max: "100", value: String(e.volume ?? 30) });
+  const volumeText = h("span", { class: "small" }, `${volume.value} %`);
+  volume.oninput = () => { volumeText.textContent = `${volume.value} %`; };
+  const skipBusy = h("input", { type: "checkbox", checked: e.skip_busy });
+  const enabled = h("input", { type: "checkbox", checked: e.enabled });
+  const field = (label, ...control) => h("label", { class: "timer-field" },
+    h("span", { class: "muted small" }, label), ...control);
+  const save = () => saveTimer({ ...e, speaker: speaker.value, start: start.value, stop: stop.value,
+    days: [...days].sort(), volume: useVolume.checked ? Number(volume.value) : null,
+    skip_busy: skipBusy.checked, enabled: enabled.checked }, true);
+  const remove = async () => {
+    if (!window.confirm(t("timerDeleteConfirm"))) return;
+    try {
+      renderTimers((await api("/api/schedule/delete", { id: e.id })).entries);
+    } catch (err) {
+      showError(err);
+    }
+  };
+  $("timer-body").replaceChildren(
+    field(t("timerSpeaker"), speaker),
+    h("div", { class: "timer-field" }, h("span", { class: "muted small" }, t("timerDays")),
+      h("div", { class: "days" }, ...dayButtons)),
+    h("div", { class: "timer-times" }, field(t("timerFrom"), start), field(t("timerTo"), stop)),
+    h("label", { class: "timer-check" }, useVolume, t("timerVolume"), volume, volumeText),
+    h("label", { class: "timer-check" }, skipBusy, t("timerSkipBusy")),
+    h("label", { class: "timer-check" }, enabled, t("timerEnabled")),
+    h("div", { class: "timer-actions" },
+      h("button", { type: "button", class: "primary", onclick: save }, t("timerSave")),
+      e.id ? h("button", { type: "button", class: "link", onclick: remove }, t("timerDelete")) : null,
+      h("button", { type: "button", class: "link", onclick: openTimers }, t("cancel"))));
+  $("timer-sheet").hidden = false;
+}
+
+// ----- groups --------------------------------------------------------------------
+
+function renderGroups() {
+  $("group-title").textContent = t("groups");
+  const rows = ui.state.speakers.filter((s) => s.kind === "group").map((g) =>
+    h("div", { class: "timer-row" },
+      h("button", { type: "button", class: "timer-main", onclick: () => editGroup(g) },
+        h("span", { class: "timer-time" }, g.name),
+        h("span", { class: "muted small timer-what" }, g.group.members.map((m) => m.name).join(", ")))));
+  $("group-body").replaceChildren(
+    ...(rows.length ? rows : [h("p", { class: "muted" }, t("groupNone"))]),
+    h("div", { class: "timer-actions" },
+      h("button", { type: "button", class: "primary", onclick: () => editGroup(null) }, t("groupNew"))),
+    h("p", { class: "muted small" }, t("groupHowTo")));
+  $("group-sheet").hidden = false;
+}
+
+function editGroup(g) {
+  const chosen = new Set(g ? g.group.members.map((m) => m.id) : []);
+  $("group-title").textContent = g ? g.name : t("groupNew");
+  const name = h("input", { type: "text", maxlength: "40", value: g ? g.name : "",
+    placeholder: t("groupNamePlaceholder") });
+  const boxes = ui.state.speakers.filter((s) => s.kind !== "group" && !s.needs_pairing)
+    .map((s) => [s, h("input", { type: "checkbox", checked: chosen.has(s.id) })]);
+  const done = (state, message) => {
+    ui.state = state;
+    renderSpeakers();
+    toast(message);
+    renderGroups();
+  };
+  const save = async () => {
+    try {
+      done(await api("/api/groups/save", { id: g ? g.id : "", name: name.value,
+        members: boxes.filter(([, box]) => box.checked).map(([s]) => s.id) }), t("groupSaved"));
+    } catch (err) {
+      showError(err);
+    }
+  };
+  const remove = async () => {
+    if (!window.confirm(t("groupDeleteConfirm", { g: g.name }))) return;
+    try {
+      done(await api("/api/groups/delete", { id: g.id }), t("groupDeleted"));
+    } catch (err) {
+      showError(err);
+    }
+  };
+  $("group-body").replaceChildren(
+    h("label", { class: "timer-field" }, h("span", { class: "muted small" }, t("groupName")), name),
+    h("div", { class: "timer-field" }, h("span", { class: "muted small" }, t("groupMembers")),
+      ...boxes.map(([s, box]) => h("label", { class: "timer-check" }, box, s.name))),
+    h("div", { class: "timer-actions" },
+      h("button", { type: "button", class: "primary", onclick: save }, t("timerSave")),
+      g ? h("button", { type: "button", class: "link", onclick: remove }, t("timerDelete")) : null,
+      h("button", { type: "button", class: "link", onclick: renderGroups }, t("cancel"))));
+  $("group-sheet").hidden = false;
+  if (!g) name.focus();
+}
+
+// The speakers of a group card, each with its own volume.
+function updateGroupMembers(els, s) {
+  const members = s.group.members;
+  const key = members.map((m) => m.id).join("|");
+  if (key !== els.membersKey) {
+    els.membersKey = key;
+    els.memberRows = new Map();
+    els.members.replaceChildren(...members.map((m) => {
+      const name = h("span", { class: "member-name" });
+      const value = h("span", { class: "member-volume" });
+      const range = h("input", { type: "range", min: "0", max: "100", step: "1", "aria-label": m.name,
+        oninput: () => {
+          value.textContent = range.value;
+          ui.volumeBusyUntil.set(m.id, Date.now() + 2500);
+          sendLive(`${s.id}:${m.id}:volume`, s.id, "member_volume",
+            { member: m.id, volume: Number(range.value) });
+        } });
+      const link = h("button", { type: "button", class: "member-link",
+        onclick: () => {
+          const now = findSpeaker(s.id).group.members.find((x) => x.id === m.id);
+          if (now) action(s.id, "member_link", { member: m.id, linked: now.taken });
+        } });
+      els.memberRows.set(m.id, { name, value, range, link });
+      return h("div", { class: "group-member" }, link, name, range, value);
+    }), h("div", { class: "group-member-foot" }, h("button", { type: "button", class: "link",
+      onclick: () => editGroup(findSpeaker(s.id)) }, t("groupEdit")), els.lock));
+  }
+  for (const m of members) {
+    const row = els.memberRows.get(m.id);
+    const own = findSpeaker(m.id);
+    const elsewhere = own && (own.status === "playing" || own.status === "loading");
+    row.name.textContent = m.taken ? `${m.name} · ${t(elsewhere ? "groupTaken" : "groupUnlinked")}` : m.name;
+    // Only while the group plays: what plays now, not the group itself.
+    row.link.style.visibility = s.status === "playing" || s.status === "loading" ? "" : "hidden";
+    if (row.link.dataset.closed !== String(!m.taken)) {
+      row.link.dataset.closed = String(!m.taken);
+      row.link.replaceChildren(chainIcon(!m.taken));
+      row.link.title = t(m.taken ? "groupLink" : "groupUnlink");
+      row.link.setAttribute("aria-label", `${m.name}: ${row.link.title}`);
+      row.link.classList.toggle("open", m.taken);
+    }
+    row.name.classList.toggle("muted", m.taken || !m.online);
+    row.range.disabled = s.volume_locked;
+    if ((ui.volumeBusyUntil.get(m.id) || 0) < Date.now()) {
+      row.range.value = String(Math.round(m.volume));
+      row.value.textContent = m.muted ? "–" : String(Math.round(m.volume));
+    }
+  }
+}
+
+async function saveTimer(entry, toList) {
+  try {
+    const data = await api("/api/schedule/save", { entry });
+    if (toList) {
+      toast(t("timerSaved"));
+      renderTimers(data.entries);
+    }
+  } catch (err) {
+    showError(err);
+  }
 }
 
 function closeSheet() {
@@ -1198,6 +2158,9 @@ async function playOn(speaker) {
   const pending = ui.pending;
   closeSheet();
   if (!pending) return;
+  // Show the device it plays on and leave the search.
+  selectDevice(speaker.id);
+  if ($("search-view").classList.contains("open")) closeResults();
   if (playlistMode()) {
     await action(speaker.id, "enqueue", { tracks: pending.tracks.slice(pending.index) });
     toast(t("addedTo", { s: speaker.name }));
@@ -1338,12 +2301,6 @@ function buildCard(speaker) {
     onclick: () => action(id, "replay") }, h("span", { class: "icon" }, "↻"), t("restart"));
   els.stop = h("button", { type: "button", class: "stacked",
     onclick: () => action(id, "stop") }, h("span", { class: "icon" }, "■"), t("stop"));
-  // Multiroom: speakers with the same group number play the same thing in sync.
-  els.group = h("button", { type: "button", class: "group-btn", onclick: () => {
-    const s = findSpeaker(id);
-    const count = ui.state.group_count || 1;
-    action(id, "group", { group: (s.group + 1) % (count + 1) });
-  } });
   els.repeat = h("button", { type: "button", onclick: () => {
     const s = findSpeaker(id);
     action(id, "repeat", { mode: REPEAT_NEXT[s.repeat] });
@@ -1374,6 +2331,9 @@ function buildCard(speaker) {
   els.volumeValue = h("span");
   els.mute = h("button", { type: "button", class: "mute-btn", "aria-label": "Mute",
     onclick: () => action(id, "mute", { muted: !findSpeaker(id).muted }) }, "🔈");
+  // Lock against accidental taps (some Android browsers jump to where the bar is tapped).
+  els.lock = h("button", { type: "button", class: "lock-btn",
+    onclick: () => action(id, "volume_lock", { locked: !findSpeaker(id).volume_locked }) });
   els.volume = h("input", {
     type: "range", min: "0", max: "100", step: "1", "aria-label": "Volume",
     oninput: () => {
@@ -1431,24 +2391,59 @@ function buildCard(speaker) {
       h("button", { type: "button", class: "link",
         onclick: async () => { await action(id, "split", { split: true }); refresh(); } },
         t("splitPair"))));
+  } else if (speaker.kind === "group") {
+    els.members = h("div", { class: "group-members" });
+    els.membersKey = null;
   } else if (speaker.pair_of) {
     const pairId = speaker.pair_of;
     els.join = h("button", { type: "button", class: "link",
       onclick: async () => { await action(pairId, "split", { split: false }); refresh(); } });
     els.extra.push(els.join);
   }
-  els.card = h("article", { class: "card" },
-    h("div", { class: "card-head" }, els.dot, els.name),
+  els.inGroup = h("p", { class: "subtitle in-group", hidden: true });
+  els.body = h("div", { class: "card-body" },
     els.now,
+    els.inGroup,
     els.progress,
     h("div", { class: "main-actions" }, els.continue, els.replay, els.stop),
-    h("div", { class: "more-actions" }, els.repeat, els.sleep, els.group, els.prev, els.next),
-    h("div", { class: "volume" }, els.mute, els.volume, els.volumeValue),
+    h("div", { class: "more-actions" }, els.repeat, els.sleep, els.prev, els.next),
+    // A group shows the volume of each of its speakers instead of its own.
+    els.members || h("div", { class: "volume" }, els.mute, els.volume, els.volumeValue, els.lock),
     els.playlist,
     els.details,
     ...els.extra);
+  els.card = h("article", { class: "card" },
+    h("div", { class: "card-head" }, els.dot, h("div", { class: "card-title" }, els.name)),
+    els.body);
   els.historyKey = null;
   return els;
+}
+
+// ----- arranging the cards (kept per device) -------------------------------------------
+
+function cardPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem("airman.cards") || "{}");
+    return { order: p.order || [], pinned: p.pinned || [], folded: p.folded || [],
+      sections: p.sections || [] };
+  } catch {
+    return { order: [], pinned: [], folded: [], sections: [] };
+  }
+}
+
+// Order of the device list: pinned and dragged in earlier versions (kept per device),
+// new speakers last.
+function arrangedSpeakers() {
+  const { order, pinned } = cardPrefs();
+  const rank = (s) => {
+    const o = order.indexOf(s.id);
+    return [pinned.includes(s.id) ? 0 : 1, o < 0 ? Infinity : o];
+  };
+  return ui.state.speakers.map((s, i) => [s, i]).sort(([a, ia], [b, ib]) => {
+    const [pa, oa] = rank(a);
+    const [pb, ob] = rank(b);
+    return pa - pb || oa - ob || ia - ib;
+  }).map(([s]) => s);
 }
 
 function volumeIcon(volume) {
@@ -1542,7 +2537,7 @@ function updatePlaylist(els, s) {
 function updateCard(els, s) {
   updatePlaylist(els, s);
   els.card.classList.toggle("offline", !s.online);
-  els.name.textContent = s.kind === "pair" ? `${s.name} · ${t("stereoPair")}` : s.name;
+  els.name.textContent = s.kind === "pair" ? `${s.name} · ${t("stereoPair")}` : speakerLabel(s);
   if (s.kind === "pair" && s.pair) updatePair(els, s);
   if (els.join) {
     const pair = (ui.state.pair_names || {})[s.pair_of] || "";
@@ -1588,12 +2583,9 @@ function updateCard(els, s) {
   updateProgress(els, s);
   els.stop.disabled = !busy;
   els.repeat.textContent = t(REPEAT_LABEL[s.repeat]);
-  els.group.textContent = `🔗 ${t("groupName", { g: s.group || "–" })}`;
-  els.group.classList.toggle("on", s.group > 0);
-  els.group.setAttribute("aria-label", s.group ? t("groupOn", { g: s.group }) : t("groupOff"));
-  els.group.title = els.group.getAttribute("aria-label");
-  // Five colours, then they repeat.
-  els.card.dataset.group = s.group ? String(((s.group - 1) % 5) + 1) : "";
+  els.inGroup.hidden = !s.in_group;
+  els.inGroup.textContent = s.in_group ? t("inGroup", { g: s.in_group.name }) : "";
+  if (els.members) updateGroupMembers(els, s);
   els.repeat.classList.toggle("on", s.repeat !== "off");
   const minutes = s.sleep_remaining ? Math.ceil(s.sleep_remaining / 60) : 0;
   els.sleep.textContent = minutes ? t("sleepOn", { m: formatMinutes(minutes) }) : t("sleepOff");
@@ -1603,6 +2595,15 @@ function updateCard(els, s) {
   els.next.hidden = !multi;
 
   els.mute.textContent = volumeIcon(s.muted ? 0 : s.volume);
+  els.lock.textContent = s.volume_locked ? "🔒" : "🔓";
+  els.lock.classList.toggle("on", s.volume_locked);
+  els.lock.setAttribute("aria-pressed", String(s.volume_locked));
+  els.lock.setAttribute("aria-label", t(s.volume_locked ? "unlockVolume" : "lockVolume"));
+  els.lock.title = els.lock.getAttribute("aria-label");
+  els.volume.disabled = s.volume_locked;
+  if (els.memberRows) for (const row of els.memberRows.values()) row.range.disabled = s.volume_locked;
+  els.mute.disabled = s.volume_locked;
+  els.card.classList.toggle("volume-locked", s.volume_locked);
   els.mute.setAttribute("aria-pressed", String(s.muted));
   els.mute.classList.toggle("on", s.muted);
   els.volume.classList.toggle("muted", s.muted);
@@ -1634,17 +2635,134 @@ function renderDiskWarning() {
   }
 }
 
+async function stopAll() {
+  if (!window.confirm(t("stopAllConfirm"))) return;
+  try {
+    ui.state = await api("/api/stop-all", {});
+    renderSpeakers();
+  } catch (err) {
+    showError(err);
+  }
+}
+
+function busy(s) {
+  return s.status === "playing" || s.status === "loading";
+}
+
+// The device shown on the page: the chosen one (kept per device), else one that
+// plays, else the last one used.
+function activeId() {
+  const speakers = ui.state ? ui.state.speakers : [];
+  if (speakers.some((s) => s.id === ui.active)) return ui.active;
+  const pick = speakers.find(busy) || speakers.find((s) => s.id === ui.state.last_speaker)
+    || arrangedSpeakers()[0];
+  return pick ? pick.id : "";
+}
+
+function selectDevice(id) {
+  ui.active = id;
+  try { localStorage.setItem("airman.active", id); } catch { /* private mode */ }
+  renderSpeakers();
+}
+
+function openDevices() {
+  $("devices").classList.add("open");
+  $("devices-backdrop").hidden = false;
+  pushLayer();
+  const current = $("device-list").querySelector(".device-row.active .device-pick");
+  if (current) current.focus({ preventScroll: true });
+}
+
+function closeDevices(back = true) {
+  if (!$("devices").classList.contains("open")) return;
+  $("devices").classList.remove("open");
+  $("devices-backdrop").hidden = true;
+  if (back) popLayer();
+}
+
+function deviceInfo(s) {
+  if (s.needs_pairing) return t("pair");
+  if (!s.online) return t("offline");
+  if (s.track && busy(s)) return s.track.title;
+  if (s.in_group) return t("inGroup", { g: s.in_group.name });
+  return "";
+}
+
+function deviceRow(s, active) {
+  const info = deviceInfo(s);
+  const pick = h("button", {
+    type: "button", class: "device-pick", "aria-current": active ? "true" : null,
+    onclick: () => {
+      selectDevice(s.id);
+      closeDevices();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+  },
+  h("span", { class: `dot ${s.status}` }),
+  h("span", { class: "text" }, h("span", { class: "name" }, speakerLabel(s)),
+    info ? h("span", { class: "info" }, info) : null));
+  const row = h("div", {
+    class: `device-row${active ? " active" : ""}${s.online ? "" : " offline"}`,
+  }, pick);
+  // Pause or continue right from the list.
+  const playing = busy(s);
+  if (s.online && !s.needs_pairing && (playing || s.resume || s.history.length)) {
+    row.append(h("button", {
+      type: "button", class: `device-play${playing ? "" : " primary"}`,
+      "aria-label": t(playing ? "pause" : "continue"),
+      onclick: () => action(s.id, playing ? "pause" : "continue"),
+    }, playing ? "⏸" : "▶"));
+  }
+  return row;
+}
+
+// Title and "Switch device" button, moved to the top of the shown device's card.
+function focusHead() {
+  if (!ui.focusHead) ui.focusHead = $("focus-head");
+  return ui.focusHead;
+}
+
+// Above the shown device: one line per device or group that plays. A tap shows it.
+function renderSummary() {
+  const playing = ui.state.speakers.filter((s) => busy(s) && s.track && !s.in_group);
+  $("now-summary").hidden = playing.length === 0;
+  $("now-list").replaceChildren(...playing.map((s) => h("li", {},
+    h("button", {
+      type: "button", class: "now-row", onclick: () => {
+        selectDevice(s.id);
+        $("focus").scrollIntoView({ behavior: "smooth", block: "start" });
+      },
+    },
+    h("span", { class: `dot ${s.status}` }),
+    h("span", { class: "name" }, speakerLabel(s)),
+    h("span", { class: "title" }, s.track.title)))));
+}
+
+function renderDevices(active) {
+  const arranged = arrangedSpeakers();
+  const groups = arranged.filter((s) => s.kind === "group");
+  const others = arranged.filter((s) => s.kind !== "group");
+  const parts = [];
+  for (const [key, list] of [["groups", groups], ["speakersTitle", others]]) {
+    if (!list.length) continue;
+    if (groups.length) parts.push(h("h3", {}, t(key)));
+    parts.push(...list.map((s) => deviceRow(s, s.id === active)));
+  }
+  $("device-list").replaceChildren(...parts);
+  renderSummary();
+}
+
 function renderSpeakers() {
   renderDiskWarning();
-  const container = $("speakers");
+  $("stop-all").disabled = !ui.state.speakers.some(busy);
   const speakers = ui.state.speakers;
   $("no-speakers").hidden = speakers.length > 0;
+  const active = activeId();
   const seen = new Set();
   for (const s of speakers) {
     let els = ui.cards.get(s.id);
     if (els && Boolean(els.pairing) !== Boolean(s.needs_pairing)) {
-      els.card.remove();  // just paired: becomes a normal speaker card
-      els = null;
+      els = null;  // just paired: becomes a normal speaker card
     }
     if (!els) {
       els = s.needs_pairing ? buildPairingCard(s) : buildCard(s);
@@ -1652,19 +2770,22 @@ function renderSpeakers() {
     }
     if (els.pairing) updatePairingCard(els, s);
     else updateCard(els, s);
+    els.card.dataset.id = s.id;
     seen.add(s.id);
   }
-  for (const [id, els] of ui.cards) {
-    if (!seen.has(id)) {
-      els.card.remove();
-      ui.cards.delete(id);
-    }
+  for (const id of [...ui.cards.keys()]) {
+    if (!seen.has(id)) ui.cards.delete(id);
   }
-  // Keep DOM order equal to server order without rebuilding cards.
-  speakers.forEach((s, i) => {
-    const card = ui.cards.get(s.id).card;
-    if (container.children[i] !== card) container.insertBefore(card, container.children[i] || null);
-  });
+  // Only the chosen device is on the page; the other cards wait, kept up to date.
+  const card = active ? ui.cards.get(active).card : null;
+  const focus = $("focus");
+  if (focus.firstChild !== card || focus.children.length !== (card ? 1 : 0)) {
+    focus.replaceChildren(...(card ? [card] : []));
+  }
+  const head = focusHead();
+  head.hidden = !card;
+  if (card && card.firstChild !== head) card.prepend(head);
+  renderDevices(active);
 }
 
 // ----- polling -------------------------------------------------------------------
@@ -1800,11 +2921,20 @@ function formatDuration(seconds) {
   return hh ? `${two(hh)}:${two(mm)}:${ss}` : `${two(mm)}:${ss}`;
 }
 
+function clearQuery() {
+  $("query").value = "";
+  $("query").focus();
+}
+
 function applyTexts() {
   document.documentElement.lang = LANG;
   document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
     el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+  document.querySelectorAll("[data-i18n-label]").forEach((el) => {
+    el.setAttribute("aria-label", t(el.dataset.i18nLabel));
+    el.title = el.getAttribute("aria-label");
   });
 }
 
@@ -1821,12 +2951,18 @@ async function start() {
   }
   clearTimeout(start.retry);
   hideStartError();
+  placeTools("app");
   $("login").hidden = true;
   $("app").hidden = false;
   delete document.documentElement.dataset.view;
   $("version").textContent = `AirMan ${ui.state.version}`;
   document.title = `AirMan ${ui.state.version}`;
   renderTabs();
+  // Right after Spotify's login page: show what is still to set up.
+  if (handleSpotifyReturn()) {
+    if (spotifyNeedsLogin()) renderSpotifyConnect();
+    else if (spotifyNeedsPlayer()) renderSpotifyPlayer();
+  }
   renderModeToggle();
   renderSpeakers();
   startPolling();
@@ -1836,7 +2972,17 @@ document.addEventListener("DOMContentLoaded", () => {
   applyTexts();
   $("login-form").addEventListener("submit", onLogin);
   $("search-form").addEventListener("submit", onSearch);
-  $("results-close").addEventListener("click", closeResults);
+  $("search-open").addEventListener("click", () => {
+    openSearch();
+    $("query").focus();  // right away, so phones open the keyboard
+  });
+  $("query").addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && $("query").value) {
+      e.preventDefault();
+      clearQuery();
+    }
+  });
+  $("search-view-close").addEventListener("click", closeResults);
   $("upload-btn").addEventListener("click", () => $("upload-input").click());
   $("upload-input").addEventListener("change", (e) => {
     uploadFiles([...e.target.files]);
@@ -1849,8 +2995,24 @@ document.addEventListener("DOMContentLoaded", () => {
   $("report-bug").addEventListener("click", openLogs);
   initLanguageButton();
   $("theme-toggle").addEventListener("click", toggleTheme);
+  $("style-toggle").addEventListener("click", toggleStyle);
   $("mascot").addEventListener("click", toggleNightMascot);
   applyTheme();
+  $("timers-open").addEventListener("click", openTimers);
+  $("groups-open").addEventListener("click", renderGroups);
+  $("group-close").addEventListener("click", () => { $("group-sheet").hidden = true; });
+  $("devices-close").addEventListener("click", () => closeDevices());
+  $("devices-backdrop").addEventListener("click", () => closeDevices());
+  $("switch-device").addEventListener("click", openDevices);
+  window.addEventListener("popstate", onHistoryBack);
+  document.addEventListener("keydown", (e) => {
+    // A first Escape in the search field only empties it (handled there).
+    if (e.key !== "Escape" || e.defaultPrevented || !$("sheet").hidden) return;
+    if ($("devices").classList.contains("open")) closeDevices();
+    else if ($("search-view").classList.contains("open")) closeResults();
+  });
+  $("stop-all").addEventListener("click", stopAll);
+  $("timer-close").addEventListener("click", () => { $("timer-sheet").hidden = true; });
   $("logs-cancel").addEventListener("click", closeLogs);
   $("logs-sheet").addEventListener("click", (e) => { if (e.target === $("logs-sheet")) closeLogs(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });

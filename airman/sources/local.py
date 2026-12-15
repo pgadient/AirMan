@@ -65,7 +65,7 @@ class LocalSource(Source):
                  if p.is_file() and p.suffix.lower() in AUDIO_EXTENSIONS]
         return sorted(files, key=lambda p: p.stat().st_mtime, reverse=True)
 
-    async def search(self, query: str) -> list[Track]:
+    async def search(self, query: str, page: int = 0) -> list[Track]:
         """Uploads first, then offline YouTube songs, then the media folders.
 
         An empty query lists everything (newest uploads first).
@@ -108,6 +108,9 @@ class LocalSource(Source):
     def _resolve(self, ref: str) -> Path:
         prefix, _, rel = ref.partition(":")
         if not rel:
+            raise ValueError("Invalid file reference")
+        # References always use "/"; a backslash would be a folder step on Windows only.
+        if "\\" in rel:
             raise ValueError("Invalid file reference")
         if prefix == UPLOADS:
             root = self._uploads

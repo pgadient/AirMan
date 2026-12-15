@@ -128,9 +128,9 @@ class UpdaterTests(unittest.TestCase):
         self.assertGreater(updater.parse_version("v0.10.0"), updater.parse_version("0.9.9"))
         self.assertEqual(updater.parse_version("v1.2.3-beta"), (1, 2, 3))
 
-    def test_asset_per_architecture(self) -> None:
+    def test_one_program_for_all_windows(self) -> None:
         self.assertEqual(updater.asset_name("AMD64"), "AirMan-windows-x64.exe")
-        self.assertEqual(updater.asset_name("ARM64"), "AirMan-windows-arm64.exe")
+        self.assertEqual(updater.asset_name("ARM64"), "AirMan-windows-x64.exe")
 
     def test_check_finds_newer_release_for_this_computer(self) -> None:
         opener = _opener({updater.LATEST_URL: json.dumps(self.release).encode()})
@@ -138,10 +138,9 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual((update.version, update.exe_url), ("9.9.9", self.exe_url))
         self.assertEqual(update.sha256, hashlib.sha256(self.exe).hexdigest())
         arm = updater.check(opener, current="0.1.0", machine="ARM64")
-        self.assertTrue(arm.exe_url.endswith("arm.exe"))
-        self.assertEqual(arm.sha256, "")  # GitHub gave no checksum: only the other checks
+        self.assertEqual(arm.exe_url, self.exe_url)  # emulated x64 program
         self.assertIsNone(updater.check(opener, current="9.9.9", machine="AMD64"))
-        missing = {**self.release, "assets": self.release["assets"][1:]}
+        missing = {**self.release, "assets": self.release["assets"][1:]}  # only another file
         opener = _opener({updater.LATEST_URL: json.dumps(missing).encode()})
         self.assertIsNone(updater.check(opener, current="0.1.0", machine="AMD64"))
 

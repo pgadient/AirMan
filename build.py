@@ -44,7 +44,7 @@ if "--bump" in args:
     print("Version", bump_patch_version())
 
 WINDOWS, MACOS = sys.platform == "win32", sys.platform == "darwin"
-ICON = ROOT / "airman-icons" / "default" / ("favicon.ico" if WINDOWS else "icon-512.png")
+ICON = ROOT / "airman-icons" / "classic" / ("favicon.ico" if WINDOWS else "icon-512.png")
 
 from PyInstaller.utils.hooks.tcl_tk import tcltk_info  # noqa: E402
 
@@ -65,6 +65,11 @@ else:
     # Linux: a server without tray icon or dialogs.
     GUI = ["--console", "--exclude-module", "tkinter", "--exclude-module", "pystray",
            "--exclude-module", "PIL"]
+
+# The Windows helper that records Soloist (helpers/airman-capture), if it was built.
+CAPTURE = ROOT / "bin" / "airman-capture.exe"
+if WINDOWS and CAPTURE.is_file():
+    GUI += ["--add-binary", f"{CAPTURE}{os.pathsep}."]
 
 PLATFORM = []
 if MACOS:

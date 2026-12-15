@@ -23,8 +23,7 @@ files:
 
 | File | For |
 |---|---|
-| `AirMan-windows-x64.exe` | Windows 10/11 on Intel/AMD |
-| `AirMan-windows-arm64.exe` | Windows 11 on ARM |
+| `AirMan-windows-x64.exe` | Windows 10/11 on Intel/AMD, and Windows 11 on ARM (emulated) |
 | `AirMan-macos-arm64.zip` | macOS on Apple silicon (M1 and newer) |
 | `AirMan-macos-x64.zip` | macOS on Intel |
 | `AirMan-linux-x64.tar.gz` | Linux on Intel/AMD (glibc 2.35+) |
@@ -39,6 +38,22 @@ take the file for their own processor from this repository's latest release
 over HTTPS and check it against the SHA-256 checksum GitHub lists for it.
 Protect the GitHub account with two-factor authentication: whoever can publish a
 release here can ship an update.
+
+## Building on your own computer
+
+PyInstaller packs the Python of the machine it runs on, so every system builds
+its own program (unlike .NET it can not build for other systems):
+
+| Program | Where | How |
+|---|---|---|
+| Windows x64 (also for Windows on ARM) | Windows | `python build.py` → `dist/AirMan.exe` |
+| Linux x64 / arm64 | Linux, or WSL on Windows | `bash scripts/build-linux.sh` (needs `binutils`) |
+| macOS (Intel or Apple silicon) | a Mac | `python build.py` → `dist/AirMan.app` |
+
+Linux arm64 on an x64 PC: run the script in an arm64 Docker container
+(`docker run --platform linux/arm64 …`, emulated and slow). Without a Mac, the
+macOS programs come from GitHub: *Actions → Release → Run workflow* builds all
+platforms and attaches the files to the run.
 
 ## Updating dependencies
 

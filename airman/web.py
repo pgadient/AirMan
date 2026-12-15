@@ -20,8 +20,11 @@ from . import __version__
 from .auth import AuthStore, LoginLimiter
 from .config import Config
 from .logbuffer import RING, redact, system_summary
-from .player import SpeakerManager
+from .player import GroupSpeaker, SpeakerManager
+from .schedule import Scheduler
 from .sources import Sources, SourceError
+from .sources.base import is_http_url
+from .spotify import SpotifyError
 from .thumbs import ThumbnailCache
 
 _LOGGER = logging.getLogger(__name__)
@@ -58,12 +61,15 @@ ICON_FILES = ("favicon.svg", "favicon.ico", "apple-touch-icon.png", "icon-192.pn
 
 # Every file the page may load is listed here; nothing else in the folder is served.
 STATIC_FILES = ("app.js", "style.css", "manifest.webmanifest",
-                *(f"icons/{theme}/{name}" for theme in ("default", "day", "night")
+                *(f"icons/{theme}/{name}" for theme in ("default", "day", "night", "classic")
                   for name in ICON_FILES),
                 *(f"banners/mascot-{art}.svg" for art in ("note", "moon", "sun")),
                 "banners/tile-day.svg", "banners/tile-night.svg")
 
-PUBLIC_PATHS = {"/", "/login", "/api/login", "/airman-ca.crt", *(f"/{n}" for n in STATIC_FILES)}
+# The Spotify callback comes back from Spotify's page, so the (SameSite=Strict) session
+# cookie is missing; the one-time login state proves it belongs to a login started here.
+PUBLIC_PATHS = {"/", "/login", "/api/login", "/airman-ca.crt", "/spotify/callback",
+                *(f"/{n}" for n in STATIC_FILES)}
 
 APP_KEY_CONFIG = web.AppKey("config", Config)
 APP_KEY_AUTH = web.AppKey("auth", AuthStore)
@@ -73,6 +79,7 @@ APP_KEY_SPEAKERS = web.AppKey("speakers", SpeakerManager)
 APP_KEY_SOURCES = web.AppKey("sources", Sources)
 APP_KEY_THUMBS = web.AppKey("thumbs", ThumbnailCache)
 APP_KEY_DATA_DIR = web.AppKey("data_dir", Path)
+APP_KEY_SCHEDULE = web.AppKey("schedule", Scheduler)
 LOW_DISK_BYTES = 10 * 1024 ** 3  # the page warns below 10 GB free
 
 
@@ -269,8 +276,102 @@ async def state(request: web.Request) -> web.Response:
         "system": system_summary(__version__),
         "disk": _disk_space(request),
         "pair_names": {s.id: s.name for s in speakers.speakers.values() if s.kind == "pair"},
-        "group_count": speakers.group_count(),
+        "spotify": _spotify_info(request),
     })
+
+
+# ----- Spotify ------------------------------------------------------------------
+
+def _spotify_info(request: web.Request) -> dict[str, Any]:
+    sources = request.app[APP_KEY_SOURCES]
+    return {
+        "configured": sources.spotify.configured,
+        "accounts": sources.spotify.accounts(),
+        "soloist": sources.soloist.info(),
+    }
+
+
+def _spotify_redirect_uri(request: web.Request) -> str:
+    configured = request.app[APP_KEY_CONFIG].spotify_redirect_uri
+    return configured or f"{request.scheme}://{request.host}/spotify/callback"
+
+
+async def spotify_login(request: web.Request) -> web.Response:
+    await _json(request)
+    try:
+        url = request.app[APP_KEY_SOURCES].spotify.login_url(_spotify_redirect_uri(request))
+    except SpotifyError as ex:
+        return _error(str(ex))
+    _LOGGER.info("Spotify login started from %s", _client_ip(request))
+    return web.json_response({"url": url})
+
+
+async def spotify_callback(request: web.Request) -> web.StreamResponse:
+    state, code = request.query.get("state", ""), request.query.get("code", "")
+    result = "spotify-error"
+    if state and code and len(state) <= 200 and len(code) <= 2000:
+        try:
+            await request.app[APP_KEY_SOURCES].spotify.finish_login(state, code)
+            result = "spotify-ok"
+        except SpotifyError as ex:
+            _LOGGER.info("Spotify login failed: %s", ex)
+    else:
+        _LOGGER.info("Spotify login cancelled: %s", request.query.get("error", "?")[:100])
+    raise web.HTTPFound(f"/#{result}")
+
+
+async def spotify_remove(request: web.Request) -> web.Response:
+    data = await _json(request)
+    user_id = str(data.get("id") or "")
+    request.app[APP_KEY_SOURCES].spotify.remove(user_id)
+    return web.json_response(_spotify_info(request))
+
+
+async def spotify_soloist_key(request: web.Request) -> web.Response:
+    data = await _json(request)
+    try:
+        request.app[APP_KEY_SOURCES].soloist.set_api_key(str(data.get("key") or "")[:600])
+    except SourceError as ex:
+        return _error(str(ex))
+    return web.json_response(_spotify_info(request))
+
+
+async def spotify_soloist_pair(request: web.Request) -> web.Response:
+    """Download Soloist if needed and show it in the Spotify app for a few minutes."""
+    await _json(request)
+    try:
+        await request.app[APP_KEY_SOURCES].soloist.start_pairing()
+    except SourceError as ex:
+        return _error(str(ex))
+    _LOGGER.info("Soloist pairing started from %s", _client_ip(request))
+    return web.json_response(_spotify_info(request))
+
+
+async def spotify_soloist_remove(request: web.Request) -> web.Response:
+    await _json(request)
+    request.app[APP_KEY_SOURCES].soloist.remove()
+    return web.json_response(_spotify_info(request))
+
+
+# ----- weekly timer ---------------------------------------------------------------
+
+async def schedule_list(request: web.Request) -> web.Response:
+    return web.json_response({"entries": request.app[APP_KEY_SCHEDULE].entries()})
+
+
+async def schedule_save(request: web.Request) -> web.Response:
+    data = await _json(request)
+    try:
+        entries = await asyncio.to_thread(request.app[APP_KEY_SCHEDULE].save, data.get("entry"))
+    except ValueError as ex:
+        return _error(str(ex))
+    return web.json_response({"entries": entries})
+
+
+async def schedule_delete(request: web.Request) -> web.Response:
+    data = await _json(request)
+    return web.json_response(
+        {"entries": request.app[APP_KEY_SCHEDULE].delete(str(data.get("id") or ""))})
 
 
 def _disk_space(request: web.Request) -> dict[str, Any] | None:
@@ -299,6 +400,9 @@ async def logs(request: web.Request) -> web.Response:
                         charset="utf-8")
 
 
+MAX_PAGES = 10  # "Show more" in the search, at most this many pages
+
+
 async def search(request: web.Request) -> web.Response:
     data = await _json(request)
     query = data.get("q")
@@ -308,15 +412,23 @@ async def search(request: web.Request) -> web.Response:
     if (not isinstance(query, str) or len(query) > MAX_QUERY
             or (not query.strip() and not empty_ok)):
         return _error("invalid query")
+    page = data.get("page", 0)
+    if not isinstance(page, int) or isinstance(page, bool) or not 0 <= page < MAX_PAGES:
+        return _error("invalid page")
     sources = request.app[APP_KEY_SOURCES]
     try:
         source = sources.get(source_name)
-        results = await source.search(query.strip())
+        if page and not getattr(source, "paged", False):
+            return web.json_response({"results": [], "more": False})
+        results = (await source.search(query.strip(), page) if page
+                   else await source.search(query.strip()))
     except ValueError as ex:
         return _error(str(ex))
     except SourceError as ex:
         return _error(str(ex), 502)
-    return web.json_response({"results": [t.to_dict() for t in results]})
+    more = bool(getattr(source, "paged", False) and results and page + 1 < MAX_PAGES
+                and not is_http_url(query.strip()))
+    return web.json_response({"results": [t.to_dict() for t in results], "more": more})
 
 
 MAX_UPLOAD = 500 * 1024 * 1024  # per file
@@ -396,6 +508,31 @@ async def rescan(request: web.Request) -> web.Response:
     return await state(request)
 
 
+async def stop_all(request: web.Request) -> web.Response:
+    count = await request.app[APP_KEY_SPEAKERS].stop_all()
+    _LOGGER.info("Stopped %d speaker(s) from %s", count, _client_ip(request))
+    return await state(request)
+
+
+async def group_save(request: web.Request) -> web.Response:
+    data = await _json(request)
+    try:
+        await request.app[APP_KEY_SPEAKERS].save_group(
+            str(data.get("id") or ""), data.get("name"), data.get("members"))
+    except ValueError as ex:
+        return _error(str(ex))
+    return await state(request)
+
+
+async def group_delete(request: web.Request) -> web.Response:
+    data = await _json(request)
+    try:
+        await request.app[APP_KEY_SPEAKERS].delete_group(str(data.get("id") or ""))
+    except ValueError as ex:
+        return _error(str(ex))
+    return await state(request)
+
+
 async def speaker_action(request: web.Request) -> web.Response:
     speakers = request.app[APP_KEY_SPEAKERS]
     try:
@@ -405,9 +542,17 @@ async def speaker_action(request: web.Request) -> web.Response:
     action = request.match_info["action"]
     data = await _json(request)
     sources = request.app[APP_KEY_SOURCES]
-    # Playback of a group is done by the speaker that plays for it; volume, mute,
-    # balance and the stereo settings stay with each speaker.
+    # While a group plays on this speaker, the group receives skip, pause, ...;
+    # volume, mute, balance and the stereo settings stay with each speaker.
+    # Starting something new plays on this speaker alone (the group goes on
+    # without it), and a group starting something new takes all its speakers;
+    # "continue" leaves out the speakers taken out before.
     player = speakers.playback_target(speaker)
+    if action in ("play", "history", "continue"):
+        player = speaker
+    left_out_all = isinstance(speaker, GroupSpeaker) and not speaker.stream_members()
+    if (action in ("play", "history", "replay") or (action == "continue" and left_out_all))             and player is speaker:
+        speakers.claim(speaker)
     _LOGGER.debug("Action %s on %s from %s", action, speaker.name, _client_ip(request))
     if speaker.needs_pairing and not action.startswith("pair_"):
         return _error("pair this Apple TV first", 409)
@@ -452,7 +597,9 @@ async def speaker_action(request: web.Request) -> web.Response:
         elif action == "pause":
             await player.pause()
         elif action == "stop":
-            await player.stop_and_forget()
+            # Stopping one speaker of a playing group only takes it out of the group.
+            if player is speaker or not await speakers.release(speaker):
+                await player.stop_and_forget()
         elif action == "next":
             await player.skip(1)
         elif action == "previous":
@@ -463,6 +610,16 @@ async def speaker_action(request: web.Request) -> web.Response:
             await speaker.set_balance(_number(data.get("balance")))
         elif action == "mute":
             await speaker.set_muted(bool(data.get("muted")))
+        elif action == "member_volume":
+            if not isinstance(speaker, GroupSpeaker):
+                return _error("not a group")
+            await speaker.set_member_volume(str(data.get("member")), _number(data.get("volume")))
+        elif action == "member_link":
+            if not isinstance(speaker, GroupSpeaker):
+                return _error("not a group")
+            await speakers.set_linked(speaker, str(data.get("member")), bool(data.get("linked")))
+        elif action == "volume_lock":
+            speaker.set_volume_locked(bool(data.get("locked")))
         elif action == "repeat":
             player.set_repeat(str(data.get("mode")))
         elif action == "sleep":
@@ -476,11 +633,6 @@ async def speaker_action(request: web.Request) -> web.Response:
             await speaker.set_split(bool(data.get("split")))
         elif action == "testtone":
             await speaker.play_test_tone()
-        elif action == "group":
-            group = data.get("group")
-            if not isinstance(group, int) or isinstance(group, bool):
-                return _error("group must be a number")
-            await speakers.set_group(speaker, group)
         elif action == "pair_start":
             try:
                 await speakers.pair_start(speaker.id)
@@ -552,12 +704,28 @@ def create_app(config: Config, auth: AuthStore, speakers: SpeakerManager,
     app.router.add_post("/api/upload", upload)
     app.router.add_post("/api/files/delete", delete_file)
     app.router.add_post("/api/rescan", rescan)
+    app.router.add_post("/api/stop-all", stop_all)
+    app.router.add_post("/api/groups/save", group_save)
+    app.router.add_post("/api/groups/delete", group_delete)
+    app.router.add_post("/api/spotify/login", spotify_login)
+    app.router.add_post("/api/spotify/remove", spotify_remove)
+    app.router.add_post("/api/spotify/soloist-key", spotify_soloist_key)
+    app.router.add_post("/api/spotify/soloist-pair", spotify_soloist_pair)
+    app.router.add_post("/api/spotify/soloist-remove", spotify_soloist_remove)
+    app.router.add_get("/spotify/callback", spotify_callback)
     app.router.add_post("/api/speakers/{speaker}/{action}", speaker_action)
+    app[APP_KEY_SCHEDULE] = Scheduler(data_dir or Path("data"), speakers, sources)
+    app.router.add_get("/api/schedule", schedule_list)
+    app.router.add_post("/api/schedule/save", schedule_save)
+    app.router.add_post("/api/schedule/delete", schedule_delete)
 
     async def on_startup(_app: web.Application) -> None:
         await speakers.start()
+        if data_dir is not None:  # tests without a data folder run no timers
+            _app[APP_KEY_SCHEDULE].start()
 
     async def on_cleanup(_app: web.Application) -> None:
+        await _app[APP_KEY_SCHEDULE].stop()
         await speakers.shutdown()
 
     app.on_startup.append(on_startup)

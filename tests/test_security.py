@@ -10,6 +10,8 @@ from aiohttp.test_utils import AioHTTPTestCase
 
 from airman.auth import AuthStore, LoginLimiter, hash_password, verify_password
 from airman.config import Config
+from airman.sources.soloist import Soloist
+from airman.spotify import SpotifyAccounts
 from airman.sources.base import Track
 from airman.sources.local import LocalSource
 from airman.web import APP_KEY_CONFIG, SESSION_COOKIE, create_app
@@ -105,6 +107,10 @@ class _FakeSpeakers:
 
 
 class _FakeSources:
+    # Not set up: Spotify stays off (the file is never written).
+    spotify = SpotifyAccounts("", Path("no-such-folder"))
+    soloist = Soloist(Path("no-such-folder"), False, None, None)
+
     def all(self) -> list:
         return []
 
@@ -134,6 +140,15 @@ class WebTests(AioHTTPTestCase):
         resp = await self.client.get("/api/state")
         self.assertEqual(resp.status, 200)
 
+    async def test_spotify_login_needs_login_and_callback_needs_state(self) -> None:
+        resp = await self.client.post("/api/spotify/login", json={})
+        self.assertEqual(resp.status, 401)
+        # Public (Spotify's page sends the browser back without the cookie), but a
+        # made-up state never connects an account.
+        resp = await self.client.get("/spotify/callback?state=forged&code=x",
+                                     allow_redirects=False)
+        self.assertEqual((resp.status, resp.headers["Location"]), (302, "/#spotify-error"))
+
     async def test_wrong_password(self) -> None:
         resp = await self.client.post("/api/login", json={"password": "nope"})
         self.assertEqual(resp.status, 401)
@@ -156,11 +171,17 @@ class WebTests(AioHTTPTestCase):
                                       headers={"Sec-Fetch-Site": "cross-site"})
         self.assertEqual(resp.status, 403)
 
+    async def test_search_page_is_checked(self) -> None:
+        await self._login()
+        for bad in (-1, 10, "2", True, 1.5):
+            resp = await self.client.post("/api/search", json={"q": "x", "page": bad})
+            self.assertEqual(resp.status, 400, bad)
+
     async def test_thumbnails_need_login_and_valid_id(self) -> None:
         resp = await self.client.get("/thumbs/dQw4w9WgXcQ.jpg")
         self.assertEqual(resp.status, 401)
         await self._login()
-        for bad in ("short", "dQw4w9WgXcQ..", "..%2F..%2Fauth"):
+        for bad in ("short", "dQw4w9WgXcQ..", "..%2F..%2Fauth", "A" * 40, "a" * 41):
             resp = await self.client.get(f"/thumbs/{bad}.jpg")
             self.assertEqual(resp.status, 404, bad)
 

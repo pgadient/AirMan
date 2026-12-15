@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-ICON = Path(__file__).resolve().parent / "static" / "icons" / "default" / "icon-192.png"
+ICON = Path(__file__).resolve().parent / "static" / "icons" / "classic" / "icon-192.png"
 TOOLTIP = f"AirMan {__version__} – Your speakers, your music"
 
 
@@ -118,8 +118,18 @@ def run(server: "Server") -> int:
     try:
         background.start()
     except OSError as ex:
-        # Most likely AirMan is already running: just open it.
         _LOGGER.warning("Could not start the web server: %s", ex)
+        if autostart.mode() == autostart.SERVER and gui.ask_yes_no(
+                "AirMan", "AirMan runs as a background server.\n\nStop the background server "
+                          "and start AirMan with the tray icon after logging in instead?"):
+            try:
+                autostart.set_mode(autostart.LOGIN, server.data_dir)
+            except OSError as err:
+                gui.show_error("AirMan", f"Could not change autostart:\n{err}")
+                return 1
+            subprocess.Popen(_restart_command(), close_fds=True)  # noqa: S603
+            return 0
+        # Most likely AirMan is already running: just open it.
         webbrowser.open(server.local_url)
         gui.show_info("AirMan", f"AirMan is already running (or port {server.port} is in use).\n"
                                 f"Opening {server.local_url}")
@@ -173,7 +183,7 @@ def run(server: "Server") -> int:
             "port": config.port, "https": config.https, "http_port": config.http_port,
             "media_dirs": list(config.media_dirs),
             "support_email": config.support_email, "auto_update": config.auto_update,
-            "autostart": autostart.enabled(), "keep_songs": config.offline_max_mb == 0,
+            "autostart": autostart.mode(), "keep_songs": config.offline_max_mb == 0,
         }
         components = [("ffmpeg", bool(config.ffmpeg())), ("Deno", bool(config.deno()))]
         installed_now: dict = {}
@@ -181,7 +191,7 @@ def run(server: "Server") -> int:
         def on_install() -> None:
             installed_now["done"] = install_components()
 
-        result = gui.settings_dialog(values, components, autostart.supported(),
+        result = gui.settings_dialog(values, components, autostart.modes(),
                                      updater.can_update(),
                                      on_install if deps.supported() else None)
         if result is None:
@@ -193,9 +203,11 @@ def run(server: "Server") -> int:
             config.offline_max_mb = 0
         elif config.offline_max_mb == 0:
             config.offline_max_mb = 20000
-        if result.pop("autostart") != values["autostart"]:
+        handed_over = False
+        new_mode = result.pop("autostart")
+        if new_mode != values["autostart"]:
             try:
-                autostart.set_enabled(not values["autostart"])
+                handed_over = autostart.set_mode(new_mode, server.data_dir)
             except OSError as ex:
                 gui.show_error("AirMan", f"Could not change autostart:\n{ex}")
         for key, value in result.items():
@@ -206,6 +218,13 @@ def run(server: "Server") -> int:
             gui.show_error("AirMan", str(ex))
             return
         config.save(config_file)
+        if handed_over:
+            # The background server takes over as soon as this program frees the port.
+            _LOGGER.info("Settings saved, the background server takes over")
+            gui.show_info("AirMan", "AirMan now runs as a background server, also when nobody "
+                                    "is logged in. The tray icon closes.")
+            icon_ref["icon"].stop()
+            return
         _LOGGER.info("Settings saved, restarting")
         restart()
 

@@ -154,8 +154,23 @@ class ChannelSource(AudioSource):
         self.channel = channel
         self.buffer = bytearray()
         self.closed = False
+        self.name = "speaker"
+        self.start_ts: int | None = None  # the shared start time, for the log
+
+    def _log_start(self) -> None:
+        """Speakers play each packet 1.5 s after its start time. Setting up the stream
+        uses part of that head start; whatever it uses is missing later as a buffer
+        against network hiccups."""
+        if self.start_ts is None:
+            return
+        delay = (timing.ntp2ts(timing.ntp_now(), SAMPLE_RATE) - self.start_ts) / SAMPLE_RATE
+        self.start_ts = None
+        _LOGGER.log(logging.INFO if delay >= 0.5 else logging.DEBUG,
+                    "%s: first audio %.0f ms after the start time (%.0f ms buffer left)",
+                    self.name, delay * 1000, (1.5 - delay) * 1000)
 
     async def readframes(self, nframes: int) -> bytes:
+        self._log_start()
         wanted = nframes * CHANNELS * SAMPLE_SIZE
         while len(self.buffer) < wanted and await self._splitter.pull(nframes):
             pass
@@ -316,10 +331,14 @@ async def stream_multi(outputs: list[Output], source: PcmSource,
     (taken over, error); in a group the other speakers play on.
     """
     splitter = ChannelSplitter(source, gains, [o.channel for o in outputs])
-    sessions = [RaopSession(o.atv, o.name) for o in outputs]
+    # Other kinds of devices (DLNA renderers) bring their own session.
+    sessions = [o.atv.open_session(o.name) if hasattr(o.atv, "open_session")
+                else RaopSession(o.atv, o.name) for o in outputs]
     try:
         await asyncio.gather(*(session.setup() for session in sessions))
         start_ts = timing.ntp2ts(timing.ntp_now(), SAMPLE_RATE)
+        for side, output in zip(splitter.sides, outputs):
+            side.name, side.start_ts = output.name, start_ts
         tasks = [asyncio.create_task(session.play(side, output.volume, start_ts))
                  for session, side, output in zip(sessions, splitter.sides, outputs)]
         failed: list[BaseException] = []

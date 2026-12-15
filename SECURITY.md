@@ -27,10 +27,20 @@ sensitive ends up in the repository or leaves your network:
 - **Apple TV pairing.** Apple TVs that require it are paired once with the PIN
   they show on the screen. The resulting credentials are stored in
   `data/pairings.json`, readable only by your user account and git-ignored.
+- **Spotify.** AirMan never sees your Spotify password: you log in on Spotify's
+  own page and AirMan keeps only the tokens Spotify hands out, in
+  `data/spotify.json` (git-ignored). A Soloist API key is stored in
+  `data/soloist/`; Soloist itself is downloaded only from Spotify's servers and
+  only run after its code signature (Spotify AB) was checked (Windows, macOS).
+  It is controlled on `127.0.0.1` only.
+- **DLNA speakers.** A DLNA speaker fetches each song from a temporary address
+  on AirMan that contains a random token, answers only that speaker's IP address
+  and exists only while the song plays.
 - **No telemetry.** AirMan only contacts: your speakers; YouTube (search, audio,
   `i.ytimg.com` for preview images) when you use it; radio-browser.info when you
-  search radio; GitHub once a day for updates (standalone program); and gyan.dev /
-  GitHub when you choose the one-click download of ffmpeg / Deno.
+  search radio; Spotify (also `i.scdn.co` for covers) when you connect an account;
+  GitHub once a day for updates (standalone program); and gyan.dev / GitHub
+  when you choose the one-click download of ffmpeg / Deno.
 - **No requests into your network on behalf of users.** Links and radio streams
   must point to the internet; addresses of this computer or the home network are
   refused, so the server can not be used to probe other devices.

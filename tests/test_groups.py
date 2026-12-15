@@ -12,7 +12,8 @@ from unittest import mock
 from pyatv.interface import MediaMetadata
 
 from airman import airplay
-from airman.player import Speaker, SpeakerManager
+from airman.config import write_json_atomic
+from airman.player import GroupSpeaker, Speaker, SpeakerManager
 from airman.sources import Track
 
 
@@ -123,58 +124,155 @@ class GroupTests(unittest.IsolatedAsyncioTestCase):
         speaker.queue = [Track("youtube", "https://youtu.be/abcdefghijk", "Lullaby")]
         speaker.index = 0
 
-    async def test_groups_and_who_plays(self) -> None:
-        await self.manager.set_group(self.kids, 1)
-        await self.manager.set_group(self.bath, 1)
-        self.assertEqual({s.id for s in self.manager.group_members(self.kids)}, {"kids", "bath"})
-        self.assertEqual(self.manager.group_members(self.living), [self.living])
+    async def _group(self, *members: str, name: str = "Upstairs"):
+        return await self.manager.save_group("", name, list(members))
+
+    async def test_group_plays_on_its_speakers(self) -> None:
+        group = await self._group("kids", "bath")
+        self.assertEqual(group.stream_members(), [self.kids, self.bath])
+        self.assertTrue(group.online)
         self.assertIs(self.manager.playback_target(self.bath), self.bath)  # nothing plays yet
-        self._playing(self.kids)
+        self._playing(group)
         # The bath card controls what the group plays, and shows it.
-        self.assertIs(self.manager.playback_target(self.bath), self.kids)
+        self.assertIs(self.manager.playback_target(self.bath), group)
         shown = self.bath.to_dict()
         self.assertEqual((shown["status"], shown["track"]["title"]), ("playing", "Lullaby"))
-        self.assertEqual(shown["group_leader"], "kids")
+        self.assertEqual(shown["in_group"], {"id": group.id, "name": "Upstairs"})
         self.assertEqual(shown["volume"], self.bath.volume)  # its own volume
         self.assertIs(self.manager.playback_target(self.living), self.living)
+        self.assertEqual([m["id"] for m in group.to_dict()["group"]["members"]], ["kids", "bath"])
 
-    async def test_group_numbers_are_limited(self) -> None:
-        self.assertEqual(self.manager.group_count(), 3)
-        with self.assertRaises(ValueError):
-            await self.manager.set_group(self.kids, 4)
-        with self.assertRaises(ValueError):
-            await self.manager.set_group(self.kids, -1)
+    async def test_a_speaker_can_be_in_several_groups(self) -> None:
+        upstairs = await self._group("kids", "bath")
+        house = await self._group("kids", "bath", "living", name="House")
+        self.assertEqual({g.id for g in self.manager.groups()}, {upstairs.id, house.id})
 
-    async def test_joining_a_playing_group_restarts_its_song_there(self) -> None:
-        await self.manager.set_group(self.kids, 2)
-        self._playing(self.kids)
+    async def test_playing_on_a_speaker_of_a_group_lets_the_group_go_on(self) -> None:
+        group = await self._group("kids", "bath")
+        self._playing(group)
         with mock.patch.object(Speaker, "play", autospec=True) as play:
-            await self.manager.set_group(self.bath, 2)
+            await self.manager.stop_conflicts(self.kids)
+        self.assertEqual(group.borrowed, {"kids"})
         play.assert_awaited_once()
-        self.assertIs(play.await_args.args[0], self.kids)  # the playing speaker restarts
+        self.assertIs(play.await_args.args[0], group)  # restarts on the bath only
+        self.assertEqual(group.stream_members(), [self.bath])
+        self.assertIs(self.manager.playback_target(self.kids), self.kids)
 
-    async def test_volume_goes_to_the_playing_speaker(self) -> None:
-        await self.manager.set_group(self.kids, 1)
-        await self.manager.set_group(self.bath, 1)
+    async def test_group_stops_when_its_last_speaker_is_taken(self) -> None:
+        group = await self._group("kids")
+        self._playing(group)
+        with mock.patch.object(Speaker, "stop", autospec=True) as stop:
+            self.assertTrue(await self.manager.release(self.kids))
+        self.assertIs(stop.await_args.args[0], group)
+
+    async def test_one_speaker_unlinked_and_linked_again_while_the_group_plays(self) -> None:
+        group = await self._group("kids", "bath")
+        with self.assertRaises(ValueError):  # only while the group plays
+            await self.manager.set_linked(group, "kids", False)
+        self._playing(group)
+        with mock.patch.object(Speaker, "play", autospec=True) as play:
+            await self.manager.set_linked(group, "kids", False)
+        self.assertEqual(group.borrowed, {"kids"})
+        self.assertIs(play.await_args.args[0], group)  # plays on with the bath only
+        self.assertEqual(group.members, ["kids", "bath"])  # the group itself stays
+        self._playing(self.kids)  # now plays something else
+        with mock.patch.object(Speaker, "stop", autospec=True) as stop:
+            await self.manager.set_linked(group, "kids", True)
+        self.assertEqual(group.borrowed, set())
+        self.assertIn(self.kids, [c.args[0] for c in stop.await_args_list])
+        with self.assertRaises(ValueError):
+            await self.manager.set_linked(group, "living", False)
+
+    async def test_speakers_taken_out_stay_out_after_a_restart(self) -> None:
+        group = await self._group("kids", "bath")
+        self._playing(group)
+        with mock.patch.object(Speaker, "play", autospec=True):
+            await self.manager.set_linked(group, "kids", False)
+        again = SpeakerManager(sources=None, data_dir=Path(self._tmp.name))  # type: ignore[arg-type]
+        self.assertEqual(again.speakers[group.id].borrowed, {"kids"})
+        self.manager.claim(group)  # something new: all speakers again, also saved
+        again = SpeakerManager(sources=None, data_dir=Path(self._tmp.name))  # type: ignore[arg-type]
+        self.assertEqual(again.speakers[group.id].borrowed, set())
+
+    async def test_starting_a_group_takes_its_speakers_back(self) -> None:
+        group = await self._group("kids", "bath")
+        group.borrowed = {"kids"}
         self._playing(self.kids)
+        self.manager.claim(group)
+        with mock.patch.object(Speaker, "stop", autospec=True) as stop:
+            await self.manager.stop_conflicts(group)
+        self.assertEqual(group.borrowed, set())
+        self.assertIs(stop.await_args.args[0], self.kids)
+
+    async def test_group_validation(self) -> None:
+        with self.assertRaises(ValueError):
+            await self._group("kids", name="  ")
+        with self.assertRaises(ValueError):
+            await self._group("nope")
+        with self.assertRaises(ValueError):
+            await self._group()
+        group = await self._group("kids")
+        with self.assertRaises(ValueError):
+            await self._group(group.id)  # no groups in groups
+        renamed = await self.manager.save_group(group.id, " Kids   room ", ["bath"])
+        self.assertIs(renamed, group)
+        self.assertEqual((group.name, group.members), ("Kids room", ["bath"]))
+        await self.manager.delete_group(group.id)
+        self.assertNotIn(group.id, self.manager.speakers)
+
+    async def test_volume_goes_to_the_playing_group(self) -> None:
+        group = await self._group("kids", "bath")
+        self._playing(group)
         atv = mock.Mock()
         atv.audio.set_volume = mock.AsyncMock()
-        self.kids._outputs = [(atv, self.bath)]
+        group._outputs = [(atv, self.bath)]
         await self.bath.set_volume(20)
         atv.audio.set_volume.assert_awaited_with(20.0)
         await self.bath.set_muted(True)
         atv.audio.set_volume.assert_awaited_with(0.0)
 
+    async def test_group_card_has_one_lock_for_its_sliders(self) -> None:
+        group = await self._group("kids", "bath")
+        self.bath.volume_locked = True  # locked on its own card only
+        with mock.patch.object(self.manager, "apply_volume", mock.AsyncMock()):
+            await group.set_member_volume("bath", 25)
+            self.assertEqual(self.bath.volume, 25)
+            with self.assertRaises(ValueError):
+                await self.bath.set_volume(30)
+            group.volume_locked = True
+            with self.assertRaises(ValueError):
+                await group.set_member_volume("kids", 10)
+            with self.assertRaises(ValueError):
+                group.volume_locked = False
+                await group.set_member_volume("living", 10)  # not in the group
+
     async def test_pair_in_a_group_keeps_its_channels(self) -> None:
         pair = Speaker(self.manager, "pair-1", {"kind": "pair", "name": "Bed",
                                                 "members": ["l", "r"], "left_id": "r"})
         self.assertEqual(pair.device_outputs(), [("r", 0), ("l", 1)])
+        self.assertEqual(pair.devices(), {"l", "r"})
         self.assertEqual(self.kids.device_outputs(), [("kids", None)])
 
+    async def test_stop_all_stops_only_playing_speakers(self) -> None:
+        self._playing(self.kids)
+        self._playing(self.living)
+        with mock.patch.object(Speaker, "stop_and_forget", autospec=True) as stop:
+            self.assertEqual(await self.manager.stop_all(), 2)
+        self.assertEqual({c.args[0].id for c in stop.await_args_list}, {"kids", "living"})
+
     async def test_group_survives_a_restart(self) -> None:
-        await self.manager.set_group(self.kids, 3)
+        group = await self._group("kids", "living")
         again = SpeakerManager(sources=None, data_dir=Path(self._tmp.name))  # type: ignore[arg-type]
-        self.assertEqual(again.speakers["kids"].group, 3)
+        self.assertIsInstance(again.speakers[group.id], GroupSpeaker)
+        self.assertEqual(again.speakers[group.id].members, ["kids", "living"])
+
+    async def test_numbered_groups_become_named_groups(self) -> None:
+        write_json_atomic(Path(self._tmp.name) / "state.json", {"speakers": {
+            "kids": {"name": "kids", "group": 2}, "bath": {"name": "bath", "group": 2},
+            "living": {"name": "living", "group": 0}}})
+        again = SpeakerManager(sources=None, data_dir=Path(self._tmp.name))  # type: ignore[arg-type]
+        (group,) = again.groups()
+        self.assertEqual((group.name, sorted(group.members)), ("Gruppe 2", ["bath", "kids"]))
 
 
 if __name__ == "__main__":

@@ -1,9 +1,11 @@
 # AirMan icon set
 
-Two variants with the same file structure:
+Variants with the same file structure:
 
 - `night/` – singing moon in a starry sky (night blue)
 - `day/` – singing sun in a blue sky
+- `classic/` – the mascot's note without a face on a blue square, for the classic
+  design (drawn by `scripts/make_classic_icons.py`)
 
 | File | Purpose |
 |---|---|
@@ -59,3 +61,9 @@ so pick one there (suggestion: `night`, which fits the main use: bedtime music).
 | Face | `#1A2550` | `#3A3F6B` |
 | Cheeks | `#F29C8A` | `#F29C8A` |
 | Notes, stars, clouds | `#FFFFFF` | `#FFFFFF` |
+
+## `classic/` – default since 0.1.22
+
+The mascot's note without a face, white on a blue square (`#3557C8`). Used for the
+program, the tray and the home screen. The PNG and ICO files are drawn by
+`scripts/make_classic_icons.py` (Pillow only) from the shapes of `favicon.svg`.

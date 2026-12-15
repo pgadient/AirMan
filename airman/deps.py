@@ -127,9 +127,27 @@ LINUX_PACKAGE_MANAGERS = [
 ]
 
 
+def _native_machine() -> str:
+    """The processor itself, also when AirMan runs emulated (x64 program on Windows
+    on ARM reports AMD64, but can start native ARM64 helper programs)."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            process, native = wintypes.USHORT(), wintypes.USHORT()
+            kernel32 = ctypes.WinDLL("kernel32")
+            if kernel32.IsWow64Process2(kernel32.GetCurrentProcess(), ctypes.byref(process),
+                                        ctypes.byref(native)) and native.value == 0xAA64:
+                return "arm64"
+        except (AttributeError, OSError):
+            pass  # Windows before 10 1709: no IsWow64Process2, no Windows on ARM either
+    return platform.machine()
+
+
 def platform_key(system: str | None = None, machine: str | None = None) -> str:
     system = system or sys.platform
-    machine = (machine or platform.machine()).lower()
+    machine = (machine or _native_machine()).lower()
     os_name = {"win32": "windows", "darwin": "macos"}.get(system, "linux")
     arch = "arm64" if machine in ("arm64", "aarch64") else "x64"
     return f"{os_name}-{arch}"

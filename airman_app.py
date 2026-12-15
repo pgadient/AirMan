@@ -12,6 +12,6 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if sys.platform != "linux" and not any(
             a in args for a in ("--tray", "--scan", "--set-password", "--help", "-h",
-                                "--version", "--check-gui")):
+                                "--version", "--check-gui", "--headless")):
         args = ["--tray", *args]
     sys.exit(main(args))

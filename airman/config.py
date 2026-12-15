@@ -103,7 +103,10 @@ def _find_tool(name: str, configured: str) -> str | None:
         return configured if Path(configured).is_file() else None
     exe = name + (".exe" if os.name == "nt" else "")
     # A copy shipped next to the program wins, so portable installs are self-contained.
-    for candidate in (app_dir() / exe, app_dir() / "bin" / exe, tools_dir() / exe):
+    bundled = Path(getattr(sys, "_MEIPASS", "")) / exe if getattr(sys, "frozen", False) else None
+    for candidate in (app_dir() / exe, app_dir() / "bin" / exe, tools_dir() / exe, bundled):
+        if candidate is None:
+            continue
         if candidate.is_file():
             return str(candidate)
     found = shutil.which(name)
@@ -137,6 +140,10 @@ class Config:
     youtube_cookies_file: str = ""
     ffmpeg_path: str = ""
     deno_path: str = ""
+    # Spotify's own player Soloist (downloaded from Spotify when an API key is entered).
+    soloist: bool = True
+    # macOS only: a loopback output device Soloist plays into, e.g. "BlackHole 2ch".
+    soloist_capture_device: str = ""
     cache_max_mb: int = 2000  # old cache folder (only read for songs not moved yet)
     # Size limit of the offline YouTube library (data/yt-streams); 0 = never delete songs.
     offline_max_mb: int = 20000
@@ -144,6 +151,11 @@ class Config:
     auto_update: bool = True  # standalone Windows program: look for updates once a day
     offer_downloads: bool = True  # first start: offer to install missing ffmpeg/Deno
     radio_api_servers: list[str] = field(default_factory=lambda: list(RADIO_API_SERVERS))
+    # Client ID of your own Spotify developer app (empty = no Spotify). Not secret.
+    spotify_client_id: str = ""
+    # Must match the redirect URI entered in the Spotify app; empty = this page's
+    # address + /spotify/callback.
+    spotify_redirect_uri: str = ""
 
     @classmethod
     def load(cls, path: Path) -> "Config":
@@ -179,12 +191,22 @@ class Config:
             raise ValueError("cache_max_mb must be at least 100")
         if self.offline_max_mb != 0 and self.offline_max_mb < 100:
             raise ValueError("offline_max_mb must be 0 (keep everything) or at least 100")
+        if self.spotify_client_id and not re.fullmatch(r"[0-9a-f]{32}", self.spotify_client_id):
+            raise ValueError("spotify_client_id must be the 32-character Client ID")
+        if self.spotify_redirect_uri and not re.fullmatch(
+                r"(https://[^\s/]+|http://(127\.0\.0\.1|\[::1\])(:\d+)?)/spotify/callback",
+                self.spotify_redirect_uri):
+            raise ValueError("spotify_redirect_uri must end in /spotify/callback")
 
     def networks(self) -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
         return [ipaddress.ip_network(n, strict=False) for n in self.allowed_networks]
 
     def ffmpeg(self) -> str | None:
         return _find_tool("ffmpeg", self.ffmpeg_path)
+
+    def capture_tool(self) -> str | None:
+        """Windows helper that records Soloist's sound (helpers/airman-capture)."""
+        return _find_tool("airman-capture", "")
 
     def deno(self) -> str | None:
         return _find_tool("deno", self.deno_path)

@@ -4,12 +4,20 @@ HomePods configured as a stereo pair in the Home app show up as two devices
 sharing a group id. Streaming to the pair's leader only reaches that one HomePod,
 so AirMan presents the pair as one speaker and sends the left channel to one
 HomePod and the right channel to the other, in sync (see airplay.py).
+
+DLNA renderers (e.g. internet radios) are found with SSDP and play the same
+audio, fetched over HTTP (see dlna.py); they act like any single speaker.
+
+Groups are named sets of speakers made on the page. A group plays like one
+speaker; its speakers are only joined while it plays, so one speaker can belong
+to several groups and still play on its own.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+import secrets
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -19,6 +27,7 @@ import pyatv.exceptions
 from pyatv.const import PairingRequirement, Protocol
 from pyatv.interface import AppleTV, BaseConfig, MediaMetadata
 
+from . import dlna
 from .airplay import Output, PcmSource, stream_multi
 from .config import read_json, write_json_atomic
 from .sources import PreparedAudio, Sources, SourceError, Track
@@ -34,13 +43,16 @@ PAIRING_TIMEOUT = 120  # seconds to type the PIN the Apple TV shows
 SLEEP_FADE_FROM = 0.8  # the sleep timer fades out over its last 20 %
 FADE_STEP_SECONDS = 2.0
 OUTPUT_DELAY = 2.0  # seconds the speaker buffers before what we send is audible
+STANDBY_DELAY = 10.0  # after playing on a radio, before it goes back to standby
+MAX_GROUPS = 30
+MAX_GROUP_NAME = 40
 
 
 class Speaker:
     def __init__(self, manager: "SpeakerManager", ident: str, saved: dict[str, Any]) -> None:
         self.manager = manager
         self.id = ident
-        self.kind: str = "pair" if saved.get("kind") == "pair" else "single"
+        self.kind: str = saved.get("kind") if saved.get("kind") in ("pair", "group") else "single"
         self.name: str = saved.get("name") or ident
         # Stereo pairs: the two HomePods, which one stands on the left, and the leader
         # the Home app elected (informational only).
@@ -48,10 +60,9 @@ class Speaker:
         self.members: list[str] = list(saved.get("members") or [])
         self.left_id: str = saved.get("left_id") or ""
         self.split: bool = bool(saved.get("split", False))
-        # Multiroom: speakers with the same group number (1, 2, ...) play the same
-        # thing in sync; 0 = on its own.
+        # Group number from before named groups (0.1.36), turned into a group once.
         group = saved.get("group", 0)
-        self.group: int = group if isinstance(group, int) and group >= 0 else 0
+        self.legacy_group: int = group if isinstance(group, int) and group > 0 else 0
         self.address: str = saved.get("address") or ""
         self.model: str = saved.get("model") or ""
         self.online = False
@@ -59,8 +70,12 @@ class Speaker:
         # Apple TVs with access control: shown, but must be paired once (PIN on the TV).
         self.needs_pairing = False
         self.config: BaseConfig | None = None
+        self.dlna: dlna.Renderer | None = None  # set for DLNA renderers
+        self._standby_task: asyncio.Task | None = None
         self.volume: float = _clamp(saved.get("volume", 35))
         self.muted: bool = bool(saved.get("muted", False))
+        # Locked: volume and mute can not be changed (against accidental taps).
+        self.volume_locked: bool = bool(saved.get("volume_locked", False))
         # Stereo pairs: -1 = only the left HomePod, 0 = centre, 1 = only the right one.
         self.balance: float = _clamp_balance(saved.get("balance", 0))
         self.repeat: str = saved.get("repeat") if saved.get("repeat") in REPEAT_MODES else "one"
@@ -291,7 +306,18 @@ class Speaker:
             self.resume_position = 0.0
             self.manager.save()
 
-    async def set_volume(self, volume: float) -> None:
+    def _check_unlocked(self) -> None:
+        if self.volume_locked:
+            raise ValueError("The volume is locked")
+
+    def set_volume_locked(self, locked: bool) -> None:
+        self.volume_locked = locked
+        _LOGGER.info("%s: volume %s", self.name, "locked" if locked else "unlocked")
+        self.manager.save()
+
+    async def set_volume(self, volume: float, *, force: bool = False) -> None:
+        if not force:
+            self._check_unlocked()
         self.volume = _clamp(volume)
         self.muted = False  # moving the slider unmutes
         _LOGGER.debug("%s: volume %.0f", self.name, self.volume)
@@ -306,6 +332,7 @@ class Speaker:
         self.manager.save()  # the audio splitter picks it up with the next chunk
 
     async def set_muted(self, muted: bool) -> None:
+        self._check_unlocked()
         self.muted = muted
         _LOGGER.info("%s: %s", self.name, "muted" if muted else "unmuted")
         await self.manager.apply_volume(self)
@@ -339,16 +366,16 @@ class Speaker:
     def to_dict(self) -> dict[str, Any]:
         data = self._own_dict()
         leader = self.manager.group_leader(self)
+        data["in_group"] = None
         if leader is not None and leader is not self:
-            # A member of a playing group shows (and controls) what the group plays;
+            # A speaker a group plays on shows (and controls) what the group plays;
             # its volume, mute and history stay its own.
             playing = leader._own_dict()
             for key in ("status", "error", "track", "position", "queue_length", "queue", "index",
                         "elapsed", "progress", "seekable", "download", "repeat", "fading",
                         "sleep_remaining"):
                 data[key] = playing[key]
-        data["group"] = self.group
-        data["group_leader"] = leader.id if leader is not None else None
+            data["in_group"] = {"id": leader.id, "name": leader.name}
         return data
 
     def _own_dict(self) -> dict[str, Any]:
@@ -392,6 +419,7 @@ class Speaker:
             "repeat": self.repeat,
             "volume": self.volume,
             "muted": self.muted,
+            "volume_locked": self.volume_locked,
             "fading": self.fade < 1.0,
             "sleep_remaining": max(0.0, self.sleep_at - time.time()) if self.sleep_at else None,
             "history": [t.to_dict() for t in self.history],
@@ -407,11 +435,11 @@ class Speaker:
             "members": self.members,
             "left_id": self.left_id,
             "split": self.split,
-            "group": self.group,
             "address": self.address,
             "model": self.model,
             "volume": self.volume,
             "muted": self.muted,
+            "volume_locked": self.volume_locked,
             "balance": self.balance,
             "repeat": self.repeat,
             "history": [t.to_dict() for t in self.history],
@@ -503,6 +531,14 @@ class Speaker:
         await self.stop(keep_sleep=True)
         self.fade = 1.0  # next playback starts at the normal volume again
 
+    def devices(self) -> set[str]:
+        """The physical speakers this one plays on."""
+        return set(self.members) if self.kind == "pair" else {self.id}
+
+    def stream_members(self) -> list["Speaker"]:
+        """The speakers that play when this one plays: itself; groups override."""
+        return [self]
+
     def device_outputs(self) -> list[tuple[str, int | None]]:
         """The devices of this speaker: (device id, channel or None for stereo)."""
         if self.kind == "pair":
@@ -513,11 +549,12 @@ class Speaker:
     async def _stream(self, prepared: PreparedAudio, metadata: MediaMetadata,
                       on_start: Callable[[], None] | None = None, offset: float = 0,
                       solo: bool = False) -> None:
-        """Connect and stream one prepared source until it ends, on this speaker and
-        (unless solo) on the other speakers of its group."""
+        """Connect and stream one prepared source until it ends, on this speaker or,
+        for a group, on its speakers."""
         started = time.monotonic()
-        members = [self] if solo else [self] + [m for m in self.manager.group_members(self)
-                                                if m is not self]
+        members = [self] if solo else self.stream_members()
+        if not members:
+            raise SourceError("No speaker of this group is reachable")
         wanted = [(owner, ident, channel) for owner in members
                   for ident, channel in owner.device_outputs()]
         results = await asyncio.gather(*(self.manager.connect_device(ident)
@@ -537,6 +574,9 @@ class Speaker:
             self._atvs.append(result)
             self._outputs.append((result, owner))
             plan.append((owner, ident, channel))
+        if not plan:
+            # A group whose speakers are all unreachable.
+            raise next(r for r in results if isinstance(r, BaseException))
         _LOGGER.debug("%s: connected to %d device(s) in %.2fs", self.name, len(plan),
                       time.monotonic() - started)
         if self._stop_requested:
@@ -561,10 +601,31 @@ class Speaker:
             await pcm.close()
 
     def _close_devices(self) -> None:
+        for atv, owner in self._outputs:
+            if isinstance(atv, dlna.DlnaDevice):
+                owner.standby_later()
         self._outputs = []
         atvs, self._atvs = self._atvs, []
         for atv in atvs:
             atv.close()
+
+    def standby_later(self) -> None:
+        """A radio goes back to standby once nothing plays on it any more (a short
+        wait, so the next song or a skip does not switch it off and on)."""
+        if self.dlna is None or not self.dlna.fsapi:
+            return
+        if self._standby_task is not None:
+            self._standby_task.cancel()
+        self._standby_task = asyncio.create_task(self._standby())
+
+    async def _standby(self) -> None:
+        await asyncio.sleep(STANDBY_DELAY)
+        if self.dlna is None or self.manager.group_leader(self) is not None:
+            return
+        try:
+            await dlna.standby(self.dlna)
+        except Exception:  # noqa: BLE001
+            _LOGGER.debug("%s: standby failed", self.name, exc_info=True)
 
     async def _run_test_tone(self) -> None:
         prepared = None
@@ -682,6 +743,71 @@ class Speaker:
         return False
 
 
+class GroupSpeaker(Speaker):
+    """A named set of speakers that plays like one speaker."""
+
+    def __init__(self, manager: "SpeakerManager", ident: str, saved: dict[str, Any]) -> None:
+        super().__init__(manager, ident, {**saved, "kind": "group"})
+        self.model = "Group"
+        # Speakers taken out (or taken over by something else) since the group started;
+        # it plays on the others until it starts something new. Kept over a restart,
+        # so "continue" leaves them out too.
+        left_out = saved.get("left_out")
+        self.borrowed: set[str] = {m for m in left_out if m in self.members}             if isinstance(left_out, list) else set()
+
+    @property
+    def online(self) -> bool:
+        return any(m.online for m in self.member_speakers())
+
+    @online.setter
+    def online(self, value: bool) -> None:
+        pass  # follows its speakers
+
+    def member_speakers(self) -> list[Speaker]:
+        visible = {s.id for s in self.manager._visible()}
+        return [self.manager.speakers[m] for m in self.members
+                if m in self.manager.speakers and m in visible]
+
+    def stream_members(self) -> list[Speaker]:
+        return [m for m in self.member_speakers()
+                if m.id not in self.borrowed and m.online and not m.needs_pairing]
+
+    def devices(self) -> set[str]:
+        return {d for m in self.member_speakers() if m.id not in self.borrowed for d in m.devices()}
+
+    def claim(self) -> None:
+        """Before starting something new: take all speakers back (what plays on
+        them stops). Skipping, seeking and "continue" keep playing without them."""
+        if self.borrowed:
+            self.borrowed.clear()
+            self.manager.save()
+
+    def to_saved(self) -> dict[str, Any]:
+        return {**super().to_saved(), "left_out": sorted(self.borrowed)}
+
+    async def set_member_volume(self, member: str, volume: float) -> None:
+        """The group card has one lock for all its sliders, apart from the lock
+        on each speaker's own card."""
+        self._check_unlocked()
+        speaker = next((m for m in self.member_speakers() if m.id == member), None)
+        if speaker is None:
+            raise ValueError("not a speaker of this group")
+        await speaker.set_volume(volume, force=True)
+
+    def _own_dict(self) -> dict[str, Any]:
+        data = super()._own_dict()
+        data["group"] = {"members": [
+            {"id": m.id, "name": m.name, "online": m.online, "volume": m.volume, "muted": m.muted,
+             "taken": m.id in self.borrowed}
+            for m in self.member_speakers()]}
+        return data
+
+
+def _make_speaker(manager: "SpeakerManager", ident: str, saved: dict[str, Any]) -> Speaker:
+    cls = GroupSpeaker if saved.get("kind") == "group" else Speaker
+    return cls(manager, ident, saved)
+
+
 class SpeakerManager:
     def __init__(self, sources: Sources, data_dir: Path) -> None:
         self.sources = sources
@@ -689,11 +815,12 @@ class SpeakerManager:
         state = read_json(self._state_file, {})
         self.last_speaker: str | None = state.get("last_speaker")
         self.speakers: dict[str, Speaker] = {
-            ident: Speaker(self, ident, saved)
+            ident: _make_speaker(self, ident, saved)
             for ident, saved in (state.get("speakers") or {}).items()
             # Ids with colons came from a short-lived version that used AirPlay ids.
             if isinstance(saved, dict) and ":" not in ident
         }
+        self._adopt_numbered_groups()
         self._scan_lock = asyncio.Lock()
         self._rescan_task: asyncio.Task | None = None
         # Credentials from pairing with Apple TVs. Secret: they let anyone holding them
@@ -727,8 +854,12 @@ class SpeakerManager:
         async with self._scan_lock:
             started = time.monotonic()
             loop = asyncio.get_running_loop()
-            configs = await pyatv.scan(loop, timeout=5, protocol={Protocol.RAOP, Protocol.AirPlay})
+            configs, renderers = await asyncio.gather(
+                pyatv.scan(loop, timeout=5, protocol={Protocol.RAOP, Protocol.AirPlay}),
+                self._discover_dlna())
             seen = set()
+            for renderer in renderers:
+                self._update_renderer(renderer, seen)
             groups: dict[str, list[tuple[BaseConfig, dict]]] = {}
             for conf in configs:
                 service = conf.get_service(Protocol.RAOP)
@@ -772,8 +903,31 @@ class SpeakerManager:
                 if ident not in seen and speaker.status == "idle":
                     speaker.online = False
             self.save()
-            _LOGGER.info("Found %d AirPlay speaker(s) in %.1fs", len(seen),
+            _LOGGER.info("Found %d speaker(s) (%d DLNA) in %.1fs", len(seen), len(renderers),
                          time.monotonic() - started)
+
+    async def _discover_dlna(self) -> list[dlna.Renderer]:
+        try:
+            return await dlna.discover(timeout=4)
+        except Exception:  # noqa: BLE001 - AirPlay speakers work without it
+            _LOGGER.warning("DLNA search failed", exc_info=True)
+            return []
+
+    def _update_renderer(self, renderer: dlna.Renderer, seen: set) -> None:
+        ident = "dlna-" + renderer.udn.lower()
+        speaker = self.speakers.get(ident)
+        if speaker is None:
+            speaker = Speaker(self, ident, {})
+            self.speakers[ident] = speaker
+            _LOGGER.info("New DLNA speaker: %s (%s)", renderer.name, renderer.address)
+        speaker.dlna = renderer
+        speaker.name = renderer.name
+        speaker.address = renderer.address
+        speaker.model = "DLNA"
+        speaker.supported = True
+        speaker.needs_pairing = False
+        speaker.online = True
+        seen.add(ident)
 
     def _update_pair(self, group: str, members: list[tuple[BaseConfig, dict]], seen: set) -> None:
         """Turn two HomePods sharing a group id into one stereo-pair speaker."""
@@ -808,6 +962,8 @@ class SpeakerManager:
         """Connect to one physical speaker by its id."""
         speaker = self.speakers.get(ident)
         name = speaker.name if speaker else ident
+        if speaker is not None and speaker.dlna is not None:
+            return await self._connect_renderer(speaker)
         address = speaker.address if speaker else ""
         loop = asyncio.get_running_loop()
         conf = None
@@ -831,6 +987,24 @@ class SpeakerManager:
         elif speaker and speaker.needs_pairing:
             raise SourceError(f"{name} must be paired first")
         return await pyatv.connect(conf, loop)
+
+    async def _connect_renderer(self, speaker: Speaker) -> Any:
+        renderer = speaker.dlna
+        assert renderer is not None
+        try:
+            fresh = await dlna.describe(renderer.location)
+        except Exception:  # noqa: BLE001 - e.g. a new address after a restart
+            fresh = None
+        if fresh is None or fresh.udn != renderer.udn:
+            _LOGGER.info("%s: not found at %s, searching the network", speaker.name,
+                         renderer.address)
+            fresh = next((r for r in await dlna.discover() if r.udn == renderer.udn), None)
+        if fresh is None:
+            speaker.online = False
+            raise SourceError(f"{speaker.name} not reachable")
+        fresh.fsapi = fresh.fsapi or renderer.fsapi
+        speaker.dlna, speaker.address, speaker.online = fresh, fresh.address, True
+        return dlna.DlnaDevice(fresh)
 
     # ----- pairing with Apple TVs ---------------------------------------------
 
@@ -889,20 +1063,17 @@ class SpeakerManager:
 
     # ----- multiroom groups -----------------------------------------------------
 
-    def group_members(self, speaker: Speaker) -> list[Speaker]:
-        """All usable speakers with the same group number (including speaker)."""
-        if not speaker.group:
-            return [speaker]
-        return [s for s in self._visible()
-                if s.group == speaker.group and s.online and not s.needs_pairing]
+    def groups(self) -> list[GroupSpeaker]:
+        return [s for s in self.speakers.values() if isinstance(s, GroupSpeaker)]
 
     def group_leader(self, speaker: Speaker) -> Speaker | None:
-        """The speaker that is playing for speaker's group right now, if any."""
+        """Who plays on speaker right now: itself, or a group it belongs to."""
         if speaker._busy():
             return speaker
-        if not speaker.group:
+        if speaker.kind == "group":
             return None
-        return next((s for s in self._visible() if s.group == speaker.group and s._busy()), None)
+        return next((g for g in self.groups()
+                     if g._busy() and speaker in g.stream_members()), None)
 
     def playback_target(self, speaker: Speaker) -> Speaker:
         """Who receives play/pause/skip/...: the group's playing speaker, else speaker."""
@@ -914,52 +1085,125 @@ class SpeakerManager:
         if leader is not None:
             await leader._apply_volume()
 
-    def group_count(self) -> int:
-        """How many group numbers there are: one per speaker."""
-        return max(1, len(self._visible()))
-
-    async def set_group(self, speaker: Speaker, group: int) -> None:
-        if not 0 <= group <= self.group_count():
-            raise ValueError("Invalid group")
-        if group == speaker.group:
+    def _adopt_numbered_groups(self) -> None:
+        """Group numbers of older versions become named groups ("Gruppe 1", ...)."""
+        numbered: dict[int, list[str]] = {}
+        for s in self.speakers.values():
+            if s.kind != "group" and s.legacy_group:
+                numbered.setdefault(s.legacy_group, []).append(s.id)
+            s.legacy_group = 0
+        if self.groups():
             return
-        old_leader = self.group_leader(speaker)
-        speaker.group = group
-        _LOGGER.info("%s: %s", speaker.name, f"group {group}" if group else "no group")
+        for number, members in sorted(numbered.items()):
+            ident = "group-" + secrets.token_hex(4)
+            self.speakers[ident] = GroupSpeaker(self, ident, {"name": f"Gruppe {number}",
+                                                              "members": members})
+            _LOGGER.info("Group %d became the named group %r", number, f"Gruppe {number}")
+
+    async def save_group(self, ident: str, name: Any, members: Any) -> GroupSpeaker:
+        """Create (empty ident) or change a group; raises ValueError."""
+        name = " ".join(str(name or "").split())
+        if not name or len(name) > MAX_GROUP_NAME:
+            raise ValueError("Invalid group name")
+        if not isinstance(members, list):
+            raise ValueError("Invalid speakers")
+        chosen = list(dict.fromkeys(str(m) for m in members))
+        if not chosen or any(m not in self.speakers or self.speakers[m].kind == "group"
+                             for m in chosen):
+            raise ValueError("Pick at least one speaker")
+        if ident:
+            group = self.speakers.get(ident)
+            if not isinstance(group, GroupSpeaker):
+                raise ValueError("Unknown group")
+        else:
+            if len(self.groups()) >= MAX_GROUPS:
+                raise ValueError("Too many groups")
+            ident = "group-" + secrets.token_hex(4)
+            group = GroupSpeaker(self, ident, {})
+            self.speakers[ident] = group
+        changed = group.members != chosen
+        group.name, group.members = name, chosen
+        _LOGGER.info("Group %r: %s", name, ", ".join(self.device_name(m) for m in chosen))
         self.save()
-        new_leader = next((s for s in self._visible()
-                           if group and s.group == group and s is not speaker and s._busy()),
-                          None)
-        restart: list[Speaker] = []
-        if old_leader is not None and old_leader is not speaker:
-            restart.append(old_leader)  # drops this speaker from its devices
-        if new_leader is not None:
-            if speaker._busy():
-                await speaker.stop()
-            restart.append(new_leader)  # adds this speaker
-        elif speaker._busy():
-            restart.append(speaker)  # its group now includes the others
-        for leader in restart:
-            if leader._busy() and leader.queue:
-                await leader.play(leader.queue, leader.index, start=leader._position())
+        if changed and group._busy() and group.queue:
+            group.claim()
+            await group.play(group.queue, group.index, start=group._position())
+        return group
+
+    async def delete_group(self, ident: str) -> None:
+        group = self.speakers.get(ident)
+        if not isinstance(group, GroupSpeaker):
+            raise ValueError("Unknown group")
+        await group.stop()
+        del self.speakers[ident]
+        _LOGGER.info("Group %r deleted", group.name)
+        self.save()
+
+    def claim(self, speaker: Speaker) -> None:
+        """speaker starts something new: a group takes all its speakers back."""
+        if isinstance(speaker, GroupSpeaker):
+            speaker.claim()
+
+    async def release(self, speaker: Speaker) -> bool:
+        """Take speaker out of the group playing on it; True if there was one."""
+        leader = self.group_leader(speaker)
+        if not isinstance(leader, GroupSpeaker):
+            return False
+        await self._borrow(leader, speaker.devices())
+        return True
+
+    async def set_linked(self, group: GroupSpeaker, member: str, linked: bool) -> None:
+        """Take one speaker out of what the group plays right now, so it can play
+        something else, or back in; the group itself stays as it is."""
+        speaker = next((m for m in group.member_speakers() if m.id == member), None)
+        if speaker is None:
+            raise ValueError("not a speaker of this group")
+        if not group._busy() or not group.queue:
+            raise ValueError("the group does not play")
+        if not linked:
+            if speaker.id not in group.borrowed:
+                await self._borrow(group, speaker.devices())
+        elif speaker.id in group.borrowed:
+            # Whatever plays on it now stops (play() stops the conflicts).
+            group.borrowed.discard(speaker.id)
+            self.save()
+            _LOGGER.info("%s: takes %s back", group.name, speaker.name)
+            await group.play(group.queue, group.index, start=group._position())
+
+    async def _borrow(self, group: GroupSpeaker, devices: set[str]) -> None:
+        """Something else plays on these devices: the group plays on without them."""
+        taken = {m.id for m in group.member_speakers() if m.devices() & devices}
+        group.borrowed |= taken
+        self.save()
+        _LOGGER.info("%s: continues without %s", group.name,
+                     ", ".join(self.device_name(m) for m in sorted(taken)))
+        if group._busy() and group.queue and group.stream_members():
+            await group.play(group.queue, group.index, start=group._position())
+        else:
+            await group.stop()
+
+    async def stop_all(self) -> int:
+        """Stop every speaker that plays. Returns how many were stopped."""
+        playing = [s for s in self._visible() if s._busy()]
+        for speaker in playing:
+            _LOGGER.info("%s: stop (stop all)", speaker.name)
+            await speaker.stop_and_forget()
+        return len(playing)
 
     def members_of(self, pair: Speaker) -> list[Speaker]:
         return [self.speakers[m] for m in pair.members if m in self.speakers]
 
     async def stop_conflicts(self, speaker: Speaker) -> None:
-        """Devices can only play one thing: a pair and its own HomePods, and the
-        speakers of a group (the group plays what speaker starts)."""
-        others: list[Speaker] = []
-        for member in self.group_members(speaker):
-            if member is not speaker:
-                others.append(member)
-            if member.kind == "pair":
-                others += self.members_of(member)
+        """Devices can only play one thing: whatever else plays on speaker's devices
+        stops first (a pair and its own HomePods, groups). A group playing there
+        goes on with its other speakers."""
+        mine = speaker.devices()
+        for other in list(self.speakers.values()):
+            if other is speaker or other.status == "idle" or not other.devices() & mine:
+                continue
+            if isinstance(other, GroupSpeaker) and other._busy():
+                await self._borrow(other, mine)
             else:
-                others += [p for p in self.speakers.values()
-                           if p.kind == "pair" and member.id in p.members]
-        for other in dict.fromkeys(o for o in others if o is not speaker):
-            if other.status != "idle":
                 _LOGGER.info("%s: stopping %s first", speaker.name, other.name)
                 await other.stop()
 
@@ -992,8 +1236,9 @@ class SpeakerManager:
         return [s for s in self.speakers.values() if s.supported and s.id not in hidden]
 
     def to_list(self) -> list[dict[str, Any]]:
-        # Stereo pairs first: they are the default choice for their room.
-        items = sorted(self._visible(), key=lambda s: (s.kind != "pair", s.name.lower()))
+        # Groups, then stereo pairs: they are the default choice for their room.
+        rank = {"group": 0, "pair": 1}
+        items = sorted(self._visible(), key=lambda s: (rank.get(s.kind, 2), s.name.lower()))
         return [s.to_dict() for s in items]
 
     def preferred_speaker(self) -> str | None:

@@ -1,27 +1,31 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-style="classic">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#FFC62B" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1A2550" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161618" media="(prefers-color-scheme: dark)">
   <meta name="description" content="AirMan – your speakers, your music">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AirMan">
   <title>AirMan</title>
-  <link rel="icon" id="favicon-day" href="icons/day/favicon.svg" type="image/svg+xml"
+  <link rel="icon" id="favicon-day" href="icons/classic/favicon.svg" type="image/svg+xml"
         media="(prefers-color-scheme: light)">
-  <link rel="icon" id="favicon-night" href="icons/night/favicon.svg" type="image/svg+xml"
+  <link rel="icon" id="favicon-night" href="icons/classic/favicon.svg" type="image/svg+xml"
         media="(prefers-color-scheme: dark)">
-  <link rel="icon" href="icons/night/favicon.ico" sizes="any">
-  <link rel="apple-touch-icon" href="icons/night/apple-touch-icon.png">
+  <link rel="icon" href="icons/classic/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="icons/classic/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
 <body>
   <main id="login" class="login" hidden>
-    <img class="logo" src="banners/mascot-note.svg" alt="" width="200" height="200">
+    <img class="logo playful-only" src="banners/mascot-note.svg" alt="" width="200" height="200">
+    <svg class="mark login-mark classic-only" viewBox="0 0 64 64" width="88" height="88" aria-hidden="true">
+        <rect class="mark-bg" width="64" height="64" rx="15"/>
+        <g class="mark-note" transform="translate(32 32) scale(0.58) translate(-53 -51)"><path d="M58.1 67.6 V18 Q58.1 14 62.1 14 Q64.1 14 64.9 15.6 C67.6 22 73.1 24.8 78.1 30 C84.1 36.5 83.1 46 78.6 51 C79.6 44 77.1 38.5 71.6 35 C68.9 33.3 66.7 32.6 65.1 32.4 V67.6 Z"/><ellipse cx="44" cy="70" rx="21.5" ry="17" transform="rotate(-18 44 70)"/></g>
+      </svg>
     <h1>AirMan</h1>
     <p class="slogan">Your speakers, your music</p>
     <form id="login-form">
@@ -38,12 +42,28 @@
   <main id="app" hidden>
     <div class="hero">
       <!-- At night a tap on the mascot switches between the moon and the note. -->
-      <button id="mascot" class="hero-mascot" type="button"></button>
+      <button id="mascot" class="hero-mascot playful-only" type="button"></button>
+      <svg class="mark hero-mark classic-only" viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">
+        <rect class="mark-bg" width="64" height="64" rx="15"/>
+        <g class="mark-note" transform="translate(32 32) scale(0.58) translate(-53 -51)"><path d="M58.1 67.6 V18 Q58.1 14 62.1 14 Q64.1 14 64.9 15.6 C67.6 22 73.1 24.8 78.1 30 C84.1 36.5 83.1 46 78.6 51 C79.6 44 77.1 38.5 71.6 35 C68.9 33.3 66.7 32.6 65.1 32.4 V67.6 Z"/><ellipse cx="44" cy="70" rx="21.5" ry="17" transform="rotate(-18 44 70)"/></g>
+      </svg>
       <div class="hero-text">
         <h1>AirMan</h1>
         <p>Your speakers, your music</p>
       </div>
-      <div class="hero-tools">
+      <div id="hero-tools" class="hero-tools">
+      <!-- Each button shows what a tap switches to. -->
+      <button id="style-toggle" class="theme-btn" type="button">
+        <svg class="icon-playful" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"
+             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9"/><path d="M8 14.5c1 1.4 2.3 2.1 4 2.1s3-.7 4-2.1"/>
+          <circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/>
+        </svg>
+        <svg class="icon-modern" viewBox="0 0 64 64" width="22" height="22" aria-hidden="true">
+          <rect width="64" height="64" rx="15" fill="currentColor"/>
+          <g class="icon-modern-note" transform="translate(32 32) scale(0.58) translate(-53 -51)"><path d="M58.1 67.6 V18 Q58.1 14 62.1 14 Q64.1 14 64.9 15.6 C67.6 22 73.1 24.8 78.1 30 C84.1 36.5 83.1 46 78.6 51 C79.6 44 77.1 38.5 71.6 35 C68.9 33.3 66.7 32.6 65.1 32.4 V67.6 Z"/><ellipse cx="44" cy="70" rx="21.5" ry="17" transform="rotate(-18 44 70)"/></g>
+        </svg>
+      </button>
       <button id="lang-toggle" class="theme-btn" type="button"></button>
       <button id="theme-toggle" class="theme-btn" type="button">
         <svg class="icon-sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"
@@ -60,29 +80,76 @@
     </div>
     <p id="disk-warning" class="warning" role="status" hidden></p>
     <header>
+      <div class="mode-row">
+        <button id="stop-all" type="button" class="timers-btn" disabled><span aria-hidden="true">■</span> <span data-i18n="stopAll">Alle stoppen</span></button>
+        <button id="groups-open" type="button" class="timers-btn" data-i18n-label="groups"><span aria-hidden="true">🔗</span> <span class="tool-label" data-i18n="groups">Gruppen</span></button>
+        <button id="timers-open" type="button" class="timers-btn" data-i18n-label="timers"><span aria-hidden="true">⏰</span> <span class="tool-label" data-i18n="timers">Zeitpläne</span></button>
+        <div id="mode-toggle" class="segmented"></div>
+      </div>
+      <!-- On the page only this button; the search itself fills the screen. -->
+      <button id="search-open" type="button" class="search-open">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none"
+             stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/>
+        </svg>
+        <span data-i18n="searchPlaceholder">Suchen oder Link einfügen</span>
+      </button>
+      <!-- Full screen, until closed or something is chosen. -->
+      <div id="search-view" class="search-view">
+      <div class="search-view-top">
+        <button id="search-view-close" type="button" class="search-view-close"
+                data-i18n-label="close">✕</button>
+      </div>
       <form id="search-form" class="search" role="search">
-        <input id="query" type="search" enterkeyhint="search" autocomplete="off"
-               data-i18n-placeholder="searchPlaceholder">
-        <button type="submit" class="icon-btn" aria-label="Search">⌕</button>
+        <span class="search-field">
+          <input id="query" type="search" enterkeyhint="search" autocomplete="off"
+                 data-i18n-placeholder="searchPlaceholder">
+        </span>
+        <button type="submit" class="icon-btn search-btn" aria-label="Search">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none"
+               stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/>
+          </svg>
+        </button>
       </form>
       <div class="tab-row">
         <div id="source-tabs" class="tabs" role="tablist"></div>
-        <div id="mode-toggle" class="segmented"></div>
       </div>
-    </header>
-
     <section id="results" class="results" hidden>
       <div class="results-head">
         <span id="results-info"></span>
         <button id="upload-btn" class="link" type="button" data-i18n="upload" hidden>Hochladen</button>
         <input id="upload-input" type="file" multiple hidden
                accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.oga,.opus,.wma,.aiff,.aif,.alac,.webm,.mka,.mp4">
-        <button id="results-close" class="link" data-i18n="close">Schliessen</button>
       </div>
       <ul id="results-list"></ul>
     </section>
+      </div>
+    </header>
+    <!-- Device list: a fly-in, opened by the switch button on the shown device. -->
+    <aside id="devices" class="devices" aria-labelledby="devices-title">
+      <div class="devices-head">
+        <h2 id="devices-title" data-i18n="devices">Geräte</h2>
+        <button id="devices-close" type="button" class="icon-btn small devices-close"
+                data-i18n-label="close">✕</button>
+      </div>
+      <div id="device-list" class="device-list"></div>
+    </aside>
+    <div id="devices-backdrop" class="devices-backdrop" hidden></div>
 
-    <section id="speakers" class="speakers"></section>
+    <!-- What plays where, then the one device shown (with the switch button inside). -->
+    <section id="now-summary" class="card now-summary" aria-labelledby="now-title" hidden>
+      <h2 id="now-title" data-i18n="activePlayback">Aktive Wiedergaben</h2>
+      <ul id="now-list"></ul>
+    </section>
+    <div id="focus-head" class="focus-head" hidden>
+      <h2 data-i18n="selectedDevice">Aktuelle Auswahl</h2>
+      <button id="switch-device" type="button" class="switch-device primary">
+        <span class="switch-icon" aria-hidden="true">⇄</span>
+        <span data-i18n="switchDevice">Gerät wechseln</span>
+      </button>
+    </div>
+    <section id="focus" class="speakers"></section>
     <p id="no-speakers" class="muted center" hidden data-i18n="noSpeakers"></p>
 
     <div class="support">
@@ -119,6 +186,22 @@
       <p id="sheet-hint" class="muted" data-i18n="playOn">Abspielen auf</p>
       <div id="sheet-speakers" class="sheet-speakers"></div>
       <button id="sheet-cancel" class="link" data-i18n="cancel">Abbrechen</button>
+    </div>
+  </div>
+
+  <div id="timer-sheet" class="sheet" hidden>
+    <div class="sheet-panel timer-panel" role="dialog" aria-modal="true" aria-labelledby="timer-title">
+      <p id="timer-title" class="sheet-title"></p>
+      <div id="timer-body"></div>
+      <button id="timer-close" class="link" data-i18n="close">Schliessen</button>
+    </div>
+  </div>
+
+  <div id="group-sheet" class="sheet" hidden>
+    <div class="sheet-panel timer-panel" role="dialog" aria-modal="true" aria-labelledby="group-title">
+      <p id="group-title" class="sheet-title"></p>
+      <div id="group-body"></div>
+      <button id="group-close" class="link" data-i18n="close">Schliessen</button>
     </div>
   </div>
 

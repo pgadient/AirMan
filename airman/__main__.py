@@ -39,6 +39,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
                         help="check that the dialogs (tkinter) work, then exit")
     parser.add_argument("--tray", action="store_true",
                         help="run with a system tray icon instead of a console")
+    parser.add_argument("--headless", action="store_true",
+                        help="background server: no window, no questions (autostart)")
     parser.add_argument("-v", "--verbose", action="store_true", help="debug logging")
     parser.add_argument("--version", action="version", version=f"AirMan {__version__}")
     return parser.parse_args(argv)
@@ -88,9 +90,17 @@ class Server:
         return f"{scheme}://localhost:{self.port}"
 
 
-def _first_password(auth: AuthStore, tray: bool) -> None:
+def _first_password(auth: AuthStore, tray: bool, headless: bool = False) -> None:
     """Make sure a web password exists before anybody can connect."""
     if auth.has_password:
+        return
+    if headless:
+        password = secrets.token_urlsafe(9)
+        auth.set_password(password)
+        hint = auth.data_dir / "FIRST-PASSWORD.txt"
+        hint.write_text(f"AirMan web password: {password}\nDelete this file after "
+                        "logging in, or change the password.\n", encoding="utf-8")
+        _LOGGER.warning("First password written to %s", hint.name)
         return
     if tray:
         from . import gui
@@ -210,8 +220,12 @@ def _build_server(args: argparse.Namespace, data_dir: Path, auth: AuthStore) -> 
 
 async def serve(server: Server, stop: asyncio.Event) -> None:
     """Serve the page (and the optional plain-HTTP port) until stop is set."""
+    from .realtime import tune_process, watch
+
+    tune_process()
     runner = web.AppRunner(server.app, access_log=None)
     await runner.setup()
+    watcher = asyncio.create_task(watch())
     try:
         await web.TCPSite(runner, server.host, server.port,
                           ssl_context=server.ssl_context).start()
@@ -219,11 +233,23 @@ async def serve(server: Server, stop: asyncio.Event) -> None:
             await web.TCPSite(runner, server.host, server.http_port).start()
         await stop.wait()
     finally:
+        watcher.cancel()
         await runner.cleanup()
 
 
-async def _serve_until_stopped(server: Server) -> None:
-    await serve(server, asyncio.Event())  # runs until Ctrl+C
+async def _serve_until_stopped(server: Server, wait_for_port: float = 0) -> None:
+    """Serve until Ctrl+C. wait_for_port: keep trying this long while the port is still
+    taken, e.g. by the tray program handing over to the background server."""
+    deadline = asyncio.get_running_loop().time() + wait_for_port
+    while True:
+        try:
+            await serve(server, asyncio.Event())  # runs until Ctrl+C
+            return
+        except OSError as ex:
+            if asyncio.get_running_loop().time() > deadline:
+                raise
+            _LOGGER.info("Port %d not free yet (%s), trying again", server.port, ex)
+            await asyncio.sleep(3)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -255,15 +281,15 @@ def main(argv: list[str] | None = None) -> int:
     data_dir = (args.data or default_data_dir()).resolve()
     data_dir.mkdir(parents=True, exist_ok=True)
     setup_logging(args.verbose, data_dir / "logs")
-    _LOGGER.info("Starting %s%s", system_summary(__version__), " (tray)" if args.tray else "")
+    _LOGGER.info("Starting %s%s", system_summary(__version__), " (tray)" if args.tray else " (headless)" if args.headless else "")
     auth = AuthStore(data_dir)
     if args.set_password:
         return _set_password(auth)
 
-    _first_password(auth, args.tray)
+    _first_password(auth, args.tray, args.headless)
     if args.tray:
         _offer_downloads(data_dir)
-    else:
+    elif not args.headless:
         from . import deps
 
         deps.ask_in_terminal(data_dir / "config.json")
@@ -281,7 +307,7 @@ def main(argv: list[str] | None = None) -> int:
 
         return tray.run(server)
     try:
-        asyncio.run(_serve_until_stopped(server))
+        asyncio.run(_serve_until_stopped(server, 90 if args.headless else 0))
     except KeyboardInterrupt:
         pass
     return 0

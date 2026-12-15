@@ -6,9 +6,12 @@ from pathlib import Path
 
 from .. import __version__
 from ..config import Config
+from ..spotify import SpotifyAccounts
 from .base import DownloadProgress, PreparedAudio, Source, SourceError, Track, ffmpeg_test_tone
 from .local import LocalSource
 from .radio import RadioSource
+from .soloist import Soloist
+from .spotify import SpotifySource
 from .youtube import YouTubeSource
 
 __all__ = ["PreparedAudio", "Source", "SourceError", "Track", "Sources"]
@@ -28,6 +31,11 @@ class Sources:
             RadioSource(config.radio_api_servers, ffmpeg, f"AirMan/{__version__}"),
             self.local,
         ]
+        self.spotify = SpotifyAccounts(config.spotify_client_id, data_dir)
+        self.soloist = Soloist(data_dir, config.soloist, ffmpeg, config.capture_tool(),
+                               config.soloist_capture_device)
+        if self.spotify.configured:
+            sources.insert(1, SpotifySource(self.spotify, self.soloist))
         self._by_name = {s.name: s for s in sources}
 
     def all(self) -> list[Source]:

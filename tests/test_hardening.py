@@ -13,6 +13,7 @@ from cryptography import x509
 from airman import tls
 from airman.auth import AuthStore, LoginLimiter
 from airman.config import Config
+from airman.spotify import SpotifyAccounts
 from airman.sources.base import Track, is_public_http_url
 from airman.sources.radio import RadioSource
 from airman.sources.youtube import YouTubeSource
@@ -111,6 +112,9 @@ class _FakeSpeakers:
 
 
 class _FakeSources:
+    # Not set up: Spotify stays off (the file is never written).
+    spotify = SpotifyAccounts("", Path("no-such-folder"))
+
     def all(self) -> list:
         return []
 

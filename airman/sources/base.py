@@ -17,6 +17,11 @@ from typing import Any, Callable
 _LOGGER = logging.getLogger(__name__)
 
 VIDEO_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
+SPOTIFY_IMAGE = re.compile(r"^[0-9a-f]{40}$")  # i.scdn.co/image/<id>: cover art
+
+
+def valid_thumb(thumb: str) -> bool:
+    return bool(VIDEO_ID.match(thumb) or SPOTIFY_IMAGE.match(thumb))
 MAX_TEXT = 300
 MAX_REF = 2000
 
@@ -37,7 +42,7 @@ class Track:
     subtitle: str = ""
     duration: float | None = None
     live: bool = False
-    thumb: str = ""  # YouTube video id for the preview image, or empty
+    thumb: str = ""  # YouTube video id or Spotify image id for the preview image, or empty
     offline: bool = False  # stored on this computer (shown with a badge)
     size: int | None = None  # bytes of a file on this computer (shown in the list only)
 
@@ -65,7 +70,7 @@ class Track:
             duration=float(duration) if isinstance(duration, (int, float))
             and math.isfinite(duration) and duration >= 0 else None,
             live=bool(data.get("live", False)),
-            thumb=thumb if VIDEO_ID.match(thumb) else "",
+            thumb=thumb if valid_thumb(thumb) else "",
         )
 
 
@@ -111,8 +116,9 @@ class PreparedAudio:
 class Source:
     name = ""
     label = ""
+    paged = False  # search(page=1, 2, ...) gives further results
 
-    async def search(self, query: str) -> list[Track]:
+    async def search(self, query: str, page: int = 0) -> list[Track]:
         raise NotImplementedError
 
     def validate(self, track: Track) -> None:
@@ -217,13 +223,20 @@ async def ffmpeg_test_tone(ffmpeg: str) -> PreparedAudio:
     return await _run_ffmpeg(ffmpeg, ["-f", "lavfi", "-i", TEST_TONE])
 
 
-async def _run_ffmpeg(ffmpeg: str, input_args: list[str]) -> PreparedAudio:
+async def ffmpeg_from_pcm(ffmpeg: str, stdin: Any) -> PreparedAudio:
+    """Turn raw little-endian PCM (44.1 kHz stereo) from another program into AirPlay PCM."""
+    return await _run_ffmpeg(ffmpeg, ["-f", "s16le", "-ar", "44100", "-ac", "2", "-i", "pipe:0"],
+                             stdin=stdin)
+
+
+async def _run_ffmpeg(ffmpeg: str, input_args: list[str],
+                      stdin: Any = asyncio.subprocess.DEVNULL) -> PreparedAudio:
     args = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "warning", *input_args, "-vn"]
     args += ["-ac", "2", "-ar", "44100", "-f", "s16be", "pipe:1"]
     flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     proc = await asyncio.create_subprocess_exec(
         *args,
-        stdin=asyncio.subprocess.DEVNULL,
+        stdin=stdin,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         creationflags=flags,

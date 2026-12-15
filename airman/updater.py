@@ -1,7 +1,7 @@
 """Self-update for the standalone Windows program from GitHub releases.
 
-The newest release of the project must contain the program for this computer
-(AirMan-windows-x64.exe or AirMan-windows-arm64.exe). Files are only taken from
+The newest release of the project must contain AirMan-windows-x64.exe (also used
+on Windows on ARM, which runs it emulated). Files are only taken from
 GitHub over HTTPS (also after redirects), must match the SHA-256 checksum GitHub
 lists for the file and must be a complete Windows program.
 """
@@ -12,7 +12,6 @@ import hashlib
 import json
 import logging
 import os
-import platform
 import re
 import sys
 import urllib.parse
@@ -34,9 +33,9 @@ ALLOWED_HOST_SUFFIXES = (".githubusercontent.com",)
 
 
 def asset_name(machine: str | None = None) -> str:
-    """The release file for this computer: Windows on Intel/AMD or on ARM."""
-    machine = (machine or platform.machine()).lower()
-    return "AirMan-windows-arm64.exe" if machine in ("arm64", "aarch64") else "AirMan-windows-x64.exe"
+    """The release file for Windows. There is no native ARM64 program (several
+    libraries are not built for it); Windows on ARM runs the x64 one emulated."""
+    return "AirMan-windows-x64.exe"
 
 
 @dataclass(frozen=True)

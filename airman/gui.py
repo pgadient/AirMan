@@ -8,7 +8,7 @@ from pathlib import Path
 
 _LOGGER = logging.getLogger(__name__)
 
-_ICONS = Path(__file__).resolve().parent / "static" / "icons" / "default"
+_ICONS = Path(__file__).resolve().parent / "static" / "icons" / "classic"
 
 
 def _set_icon(root) -> None:
@@ -159,12 +159,19 @@ def run_with_progress(title: str, work):
     return state.get("result")
 
 
+AUTOSTART_TEXTS = {
+    "off": "Off",
+    "login": "After logging in (tray icon)",
+    "server": "As background server (starts with the computer, also without login)",
+}
+
+
 def settings_dialog(values: dict, components: list[tuple[str, bool]],
-                    can_autostart: bool, can_update: bool, on_install=None) -> dict | None:
+                    autostart_modes: list[str], can_update: bool, on_install=None) -> dict | None:
     """Edit the main settings. Returns the new values, or None if cancelled.
 
-    values: port, https, http_port, media_dirs (list), support_email, auto_update, autostart,
-    keep_songs.
+    values: port, https, http_port, media_dirs (list), support_email, auto_update,
+    autostart ("off", "login" or "server"), keep_songs.
     components: (name, installed) for ffmpeg/Deno; on_install() installs missing ones.
     """
     import tkinter
@@ -228,10 +235,14 @@ def settings_dialog(values: dict, components: list[tuple[str, bool]],
     ttk.Entry(frame, textvariable=email, width=36).grid(row=row, column=1, sticky="w", pady=4)
     row += 1
 
-    autostart = tkinter.BooleanVar(value=values["autostart"])
-    if can_autostart:
-        ttk.Checkbutton(frame, text="Start with Windows", variable=autostart).grid(
-            row=row, column=1, sticky="w", pady=4)
+    autostart = tkinter.StringVar(value=values["autostart"])
+    if len(autostart_modes) > 1:
+        label("Start automatically")
+        choices = ttk.Frame(frame)
+        choices.grid(row=row, column=1, sticky="w", pady=4)
+        for mode in autostart_modes:
+            ttk.Radiobutton(choices, text=AUTOSTART_TEXTS[mode], value=mode,
+                            variable=autostart).pack(anchor="w")
         row += 1
     keep_songs = tkinter.BooleanVar(value=values["keep_songs"])
     ttk.Checkbutton(frame, text="Never delete downloaded songs", variable=keep_songs).grid(

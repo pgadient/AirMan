@@ -23,10 +23,13 @@ class RadioSource(Source):
         self._ffmpeg = ffmpeg
         self._user_agent = user_agent
 
-    async def search(self, query: str) -> list[Track]:
+    paged = True
+
+    async def search(self, query: str, page: int = 0) -> list[Track]:
         params = {
             "name": query,
             "limit": str(SEARCH_RESULTS),
+            "offset": str(page * SEARCH_RESULTS),
             "hidebroken": "true",
             "order": "clickcount",
             "reverse": "true",

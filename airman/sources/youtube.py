@@ -94,19 +94,26 @@ class YouTubeSource(Source):
         with yt_dlp.YoutubeDL(self._options(**extra)) as ydl:
             return ydl.extract_info(target, download=False)
 
-    async def search(self, query: str) -> list[Track]:
+    paged = True
+
+    async def search(self, query: str, page: int = 0) -> list[Track]:
         if is_http_url(query) and not await asyncio.to_thread(is_public_http_url, query):
             raise SourceError("Only links to the internet are allowed")
-        target = query if is_http_url(query) else f"ytsearch{SEARCH_RESULTS}:{query}"
+        if is_http_url(query) and page:
+            return []  # a link has no further pages
+        # A later page asks for the first (page + 1) * N hits and keeps only the last N.
+        target = (query if is_http_url(query)
+                  else f"ytsearch{SEARCH_RESULTS * (page + 1)}:{query}")
+        window = ({"playliststart": page * SEARCH_RESULTS + 1} if page
+                  else {"playlistend": MAX_PLAYLIST})
         try:
             info = await asyncio.to_thread(
-                self._extract, target, extract_flat="in_playlist", noplaylist=False,
-                playlistend=MAX_PLAYLIST,
+                self._extract, target, extract_flat="in_playlist", noplaylist=False, **window,
             )
         except yt_dlp.utils.DownloadError as ex:
             _LOGGER.warning("YouTube search %r failed: %s", query, ex)
             # No internet or YouTube unreachable: offer what is stored offline.
-            offline = self.offline_search(query)
+            offline = [] if page else self.offline_search(query)
             if offline:
                 _LOGGER.info("Offering %d offline song(s) for %r", len(offline), query)
                 return offline

@@ -1,8 +1,8 @@
-"""Small preview images for YouTube results, fetched by the server.
+"""Small preview images for YouTube results and Spotify covers, fetched by the server.
 
-The phone never contacts YouTube itself (no IP address or cookies leak to Google,
-and the page keeps its strict "same origin only" policy). Only YouTube's image
-host is ever contacted, and only for a strictly validated video id.
+The phone never contacts YouTube or Spotify itself (no IP address or cookies leak,
+and the page keeps its strict "same origin only" policy). Only YouTube's and
+Spotify's image hosts are ever contacted, and only for a strictly validated id.
 """
 
 from __future__ import annotations
@@ -13,11 +13,12 @@ from pathlib import Path
 
 import aiohttp
 
-from .sources.base import VIDEO_ID
+from .sources.base import SPOTIFY_IMAGE, VIDEO_ID, valid_thumb
 
 _LOGGER = logging.getLogger(__name__)
 
 THUMB_URL = "https://i.ytimg.com/vi/{id}/mqdefault.jpg"  # 320 x 180
+COVER_URL = "https://i.scdn.co/image/{id}"  # Spotify cover art
 MAX_BYTES = 300 * 1024
 MAX_FILES = 2000
 
@@ -30,8 +31,9 @@ class ThumbnailCache:
         self._locks: dict[str, asyncio.Lock] = {}
 
     async def get(self, video_id: str) -> Path | None:
-        """Path of the cached JPEG for a YouTube video id, fetching it if needed."""
-        if not VIDEO_ID.match(video_id):
+        """Path of the cached JPEG for a YouTube video id or a Spotify image id,
+        fetching it if needed."""
+        if not valid_thumb(video_id):
             return None
         path = self._dir / f"{video_id}.jpg"
         try:
@@ -54,7 +56,8 @@ class ThumbnailCache:
         headers = {"User-Agent": self._user_agent}
         try:
             async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
-                async with session.get(THUMB_URL.format(id=video_id),
+                url = (COVER_URL if SPOTIFY_IMAGE.match(video_id) else THUMB_URL).format(id=video_id)
+                async with session.get(url,
                                        allow_redirects=False) as resp:
                     if resp.status != 200 or resp.content_type != "image/jpeg":
                         _LOGGER.debug("Thumbnail %s: HTTP %s %s", video_id, resp.status,
