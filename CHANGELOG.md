@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.54
+
+- Windows: questions from the tray menu really take clicks and focus now. The
+  menu's actions run on their own, after Windows has finished handing over the
+  click on the icon (a window opened before that showed, but ignored clicks)
+
 ## 0.1.53
 
 - Windows: the questions and messages of the tray icon (e.g. "Stop the

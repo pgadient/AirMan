@@ -32,5 +32,29 @@ class MessageTests(unittest.TestCase):
         box.assert_not_called()
 
 
+
+class TrayActionTests(unittest.TestCase):
+    def test_menu_actions_run_in_their_own_thread_one_at_a_time(self) -> None:
+        import threading
+
+        from airman import tray
+
+        seen: list[str] = []
+        release = threading.Event()
+        done = threading.Event()
+
+        def action(icon, item) -> None:
+            seen.append(threading.current_thread().name)
+            release.wait(2)
+            done.set()
+
+        run = tray._in_background(action)
+        run("icon", "item")  # returns at once, the click is handed back to Windows
+        run("icon", "item")  # a second click while the first is still open: ignored
+        release.set()
+        self.assertTrue(done.wait(2))
+        self.assertEqual(seen, ["airman-tray-action"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -107,6 +107,30 @@ def _anything_playing(server: "Server") -> bool:
     return any(s.status in ("playing", "loading") for s in speakers)
 
 
+_ACTION_LOCK = threading.Lock()
+
+
+def _in_background(action):
+    """Run a tray menu action in its own thread. pystray calls actions while
+    Windows is still handing over the click on the icon; a window opened right
+    there shows and highlights, but takes no clicks, keys or focus. One action at
+    a time, so a double click does not open two questions."""
+    def run(icon, item=None) -> None:
+        def work() -> None:
+            if not _ACTION_LOCK.acquire(blocking=False):
+                return
+            try:
+                action(icon, item)
+            except Exception:  # noqa: BLE001 - never take the tray icon down
+                _LOGGER.exception("Tray action failed")
+            finally:
+                _ACTION_LOCK.release()
+
+        threading.Thread(target=work, name="airman-tray-action", daemon=True).start()
+
+    return run
+
+
 def _control_icon(server: "Server", pystray, Image) -> int:
     """AirMan runs as a background server (Windows task, also without anybody
     logged in). This icon only controls it: open, restart, quit, or go back to
@@ -175,11 +199,11 @@ def _control_icon(server: "Server", pystray, Image) -> int:
         icon.stop()
 
     menu = pystray.Menu(
-        pystray.MenuItem("Open AirMan", open_airman, default=True),
-        pystray.MenuItem("Restart AirMan", restart_server),
-        pystray.MenuItem("Use the tray program instead…", to_tray),
+        pystray.MenuItem("Open AirMan", _in_background(open_airman), default=True),
+        pystray.MenuItem("Restart AirMan", _in_background(restart_server)),
+        pystray.MenuItem("Use the tray program instead…", _in_background(to_tray)),
         pystray.Menu.SEPARATOR,
-        pystray.MenuItem("Quit AirMan", quit_server),
+        pystray.MenuItem("Quit AirMan", _in_background(quit_server)),
     )
     icon = pystray.Icon("AirMan", Image.open(ICON), f"{TOOLTIP} (background server)", menu)
     _LOGGER.info("Background server runs; showing its control icon")
@@ -404,17 +428,19 @@ def run(server: "Server") -> int:
         restart()
 
     menu = pystray.Menu(
-        pystray.MenuItem("Open AirMan", open_airman, default=True),
-        pystray.MenuItem("Settings…", settings),
-        pystray.MenuItem("Change password…", change_password),
+        pystray.MenuItem("Open AirMan", _in_background(open_airman), default=True),
+        pystray.MenuItem("Settings…", _in_background(settings)),
+        pystray.MenuItem("Change password…", _in_background(change_password)),
         pystray.MenuItem(lambda item: f"Install update {state['update'].version}"
                          if state["update"] else "Install update",
-                         install_update, visible=lambda item: state["update"] is not None),
-        pystray.MenuItem("Check for updates", check_updates, visible=lambda item: updater.can_update()),
-        pystray.MenuItem("Open data folder", open_data),
+                         _in_background(install_update),
+                         visible=lambda item: state["update"] is not None),
+        pystray.MenuItem("Check for updates", _in_background(check_updates),
+                         visible=lambda item: updater.can_update()),
+        pystray.MenuItem("Open data folder", _in_background(open_data)),
         pystray.Menu.SEPARATOR,
-        pystray.MenuItem("Restart AirMan", restart_airman),
-        pystray.MenuItem("Quit", quit_airman),
+        pystray.MenuItem("Restart AirMan", _in_background(restart_airman)),
+        pystray.MenuItem("Quit", _in_background(quit_airman)),
     )
     _LOGGER.info("Creating tray icon (%s)", ICON)
     icon = pystray.Icon("AirMan", Image.open(ICON), TOOLTIP, menu)
