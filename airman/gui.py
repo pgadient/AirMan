@@ -37,6 +37,38 @@ def _root():
     return root
 
 
+_MB_OK, _MB_YESNO = 0x0, 0x4
+_MB_ICONERROR, _MB_ICONQUESTION, _MB_ICONINFORMATION = 0x10, 0x20, 0x40
+_MB_SETFOREGROUND, _MB_TOPMOST = 0x10000, 0x40000
+_IDYES = 6
+
+
+def _windows_message(title: str, message: str, kind: int,
+                     close_after: float | None = None) -> int | None:
+    """Windows' own message box. Unlike a Tk dialog it takes clicks and keys from
+    any thread, also from the tray icon's menu, where Tk windows showed but did
+    not react. Returns the button pressed, or None if no box could be shown."""
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        session = ctypes.c_ulong()
+        if not kernel32.ProcessIdToSessionId(kernel32.GetCurrentProcessId(),
+                                             ctypes.byref(session)) or session.value == 0:
+            return None  # the background server: nobody could ever see or answer it
+        user32 = ctypes.windll.user32  # type: ignore[attr-defined]
+        flags = kind | _MB_SETFOREGROUND | _MB_TOPMOST
+        if close_after:
+            # Documented nowhere, but part of Windows since XP: closes by itself.
+            return int(user32.MessageBoxTimeoutW(None, message, title, flags, 0,
+                                                 int(close_after * 1000)))
+        return int(user32.MessageBoxW(None, message, title, flags))
+    except (AttributeError, OSError):
+        return None
+
+
 def show_info(title: str, message: str, secret: bool = False,
               close_after: float | None = None) -> bool:
     """Show a message; returns False if no window could be shown.
@@ -46,6 +78,8 @@ def show_info(title: str, message: str, secret: bool = False,
     that must not keep the program waiting (e.g. right after an admin prompt,
     when Windows may not let the window take any input).
     """
+    if _windows_message(title, message, _MB_OK | _MB_ICONINFORMATION, close_after) is not None:
+        return True
     try:
         from tkinter import messagebox
 
@@ -68,6 +102,8 @@ def show_info(title: str, message: str, secret: bool = False,
 
 
 def show_error(title: str, message: str) -> None:
+    if _windows_message(title, message, _MB_OK | _MB_ICONERROR) is not None:
+        return
     try:
         from tkinter import messagebox
 
@@ -108,6 +144,9 @@ def ask_new_password(title: str = "AirMan") -> str | None:
 
 
 def ask_yes_no(title: str, message: str) -> bool:
+    answer = _windows_message(title, message, _MB_YESNO | _MB_ICONQUESTION)
+    if answer is not None:
+        return answer == _IDYES
     try:
         from tkinter import messagebox
 

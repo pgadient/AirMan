@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.53
+
+- Windows: the questions and messages of the tray icon (e.g. "Stop the
+  background server…?") take clicks and Enter again; they are Windows' own
+  message boxes now
+
 ## 0.1.52
 
 - The background server's icon no longer offers "Hide this icon": hidden, it
